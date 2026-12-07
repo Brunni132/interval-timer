@@ -33,7 +33,9 @@ let iterator: Generator<any, void, unknown>
 const timer = makePeriodicTaskPlanner()
 
 const settingsOpen = ref(false)
+const settingsView = ref<InstanceType<typeof Settings> | null>(null)
 let resumeAfterSettings = false
+let hasBackGuard = Boolean(window.history.state?.intervalTimerBackGuard)
 
 async function loadExos() {
 	try {
@@ -83,6 +85,7 @@ const isPaused = computed({
 })
 
 function openSettings() {
+	guardBrowserBack()
 	resumeAfterSettings = state.value === TimerState.Running && !isPaused.value
 	isPaused.value = true
 	settingsOpen.value = true
@@ -96,6 +99,36 @@ async function closeSettings(codeSaved = false) {
 		isPaused.value = false
 	}
 	resumeAfterSettings = false
+}
+
+function guardBrowserBack() {
+	if (hasBackGuard) return
+
+	// Add a same-page entry so Back reaches the app before leaving the page.
+	window.history.pushState({ ...window.history.state, intervalTimerBackGuard: true }, '')
+	hasBackGuard = true
+}
+
+function onBrowserBack(event: PopStateEvent) {
+	const leftGuard = hasBackGuard
+	hasBackGuard = Boolean(event.state?.intervalTimerBackGuard)
+	if (!leftGuard || hasBackGuard) return
+
+	if (settingsOpen.value) {
+		guardBrowserBack()
+		settingsView.value?.goBack()
+	} else if (state.value === TimerState.Running) {
+		const wasPlaying = !isPaused.value
+		isPaused.value = true
+		if (window.confirm('Stop this exercise and return to the exercise list?')) {
+			void resetUi()
+		} else {
+			guardBrowserBack()
+			if (wasPlaying) isPaused.value = false
+		}
+	} else {
+		window.history.back()
+	}
 }
 
 function step() {
@@ -137,6 +170,7 @@ async function timerFunction() {
 }
 
 async function startExercise(generator: Generator<any, void, unknown>) {
+	guardBrowserBack()
 	await resetUi()
 
 	additionalInfo.value = ['seconds remaining']
@@ -230,6 +264,7 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 onMounted(async () => {
+	window.addEventListener('popstate', onBrowserBack)
 	await resetUi()
 	if (!await loadExos()) openSettings()
 	await loadAudio()
@@ -238,13 +273,14 @@ onMounted(async () => {
 });
 
 onUnmounted(async () => {
+	window.removeEventListener('popstate', onBrowserBack)
 	window.removeEventListener('keydown', onKeyDown)
 	isPaused.value = true
 });
 </script>
 
 <template>
-	<Settings v-if="settingsOpen" :timer-settings-options="exerciseConfig.settings" @close="closeSettings" />
+	<Settings v-if="settingsOpen" ref="settingsView" :timer-settings-options="exerciseConfig.settings" @close="closeSettings" />
 	<div v-else :class="`min-h-screen flex flex-col items-center justify-center transition-colors duration-500 text-white bg-${bgColor} p-8`">
 		<div class="max-w-md w-full text-center space-y-8 shrink-0">
 			<div class="relative w-full">

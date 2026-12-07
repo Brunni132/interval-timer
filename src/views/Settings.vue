@@ -37,6 +37,8 @@ function goBack() {
 	saveDialog.value?.showModal()
 }
 
+defineExpose({ goBack })
+
 function finishEditing(save: boolean) {
 	if (save) updateExos(exosText.value)
 	saveDialog.value?.close()
