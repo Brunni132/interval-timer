@@ -2,7 +2,7 @@
 import { Pause, Play, Settings as SettingsIcon, FastForward, Square } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { beep, loadAudio, playMetronome, say } from './audio';
-import { fetchExos, type ExerciseConfig, type ExerciseList } from './exos';
+import { fetchExos, getSavedExos, type ExerciseConfig, type ExerciseList } from './exos';
 import { makePeriodicTaskPlanner, timeInSeconds } from './util';
 import Settings from './views/Settings.vue';
 import { acquireWakeLock, releaseWakeLock } from './wakelock';
@@ -36,10 +36,22 @@ let resumeAfterSettings = false
 
 async function loadExos() {
 	try {
-		const code = await fetchExos()
+		const savedCode = getSavedExos()
+		const code = savedCode ?? await fetchExos()
 		const run = new Function("beep", "say", "hold", "step", "tick", "skipping", "setLine", `"use strict";\n${code}`)
 		const result: ExerciseConfig | ExerciseList = run(beep, say, hold, step, playMetronome, skipping, setLine)
-		exerciseConfig.value = Array.isArray(result) ? { settings: [], exos: result } : result
+
+		if (savedCode !== null && Array.isArray(result)) {
+			localStorage.clear()
+			alert('Exercise settings were migrated. Your saved code and preferences were cleared. The page will now reload.')
+			window.location.reload()
+			return true
+		}
+
+		if (Array.isArray(result) || !Array.isArray(result?.settings) || !Array.isArray(result?.exos)) {
+			throw new Error('Exercise code must return settings and exos arrays.')
+		}
+		exerciseConfig.value = result
 		return true
 	}
 	catch (e: unknown) {
