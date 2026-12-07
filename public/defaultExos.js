@@ -83,13 +83,14 @@ function metronomeTick(timeLeft, total) {
 
 return {
 	settings: [
-		{ key: 'repLength', label: 'Rep length', options: ['15', '20', '30', '60'], default: '15' },
+		{ key: 'repLength', label: 'Rep length', options: ['15 (16)', '20', '30 (32)', '60'], default: '15 (16)' },
 		{ key: 'pauseEveryLegs', label: 'Pause every legs', options: ['none', 'each', 'each 2'], default: 'each' },
 		{ key: 'timeSignature', label: 'Time signature', options: ['4', '5'], default: '5' },
 	],
 
 	exos: [
 		['Ticks & 1-minute breaks', function* () {
+			alert(settings.repLength)
 			while (true) {
 				yield* sayAndHold('prepare', 7, 'sky-400', `Prepare` /*, metronomeTick*/);
 				step();

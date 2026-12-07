@@ -6,6 +6,7 @@ import { javascript } from '@codemirror/lang-javascript'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { fetchExos, getSavedExos, updateExos, type TimerSettingOption } from '../exos'
 import { getVolume, say, updateVolume } from '../audio';
+import { userSettings } from '../UserSettings'
 
 const exosText = ref('')
 const saveDialog = ref<HTMLDialogElement | null>(null)
@@ -15,19 +16,10 @@ const volume = ref(1)
 
 const props = defineProps<{ timerSettingsOptions: TimerSettingOption[] }>()
 
-const timerSettings = ref<Record<string, string>>({})
-watch(() => props.timerSettingsOptions, (settings) => {
-	timerSettings.value = Object.fromEntries(settings.map((setting) => {
-		const saved = localStorage.getItem(setting.key)
-		const selected = saved !== null && setting.options.includes(saved) ? saved : setting.default
-		return [setting.key, selected]
-	}))
-}, { immediate: true })
-
-function selectTimerSetting(key: string, value: string) {
-	timerSettings.value[key] = value
-	localStorage.setItem(key, value)
-}
+const timerSettings = ref({ ...userSettings.values })
+watch(() => props.timerSettingsOptions, () => {
+	timerSettings.value = { ...userSettings.values }
+})
 
 const extensions = [javascript(), oneDark]
 
@@ -89,7 +81,7 @@ onMounted(async () => {
 						:aria-pressed="timerSettings[setting.key] === option"
 						:class="timerSettings[setting.key] === option ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
 						class="min-h-12 min-w-14 rounded-full px-3 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 sm:min-w-20 sm:px-4"
-						@click="selectTimerSetting(setting.key, option)"
+						@click="userSettings.set(setting.key, option); timerSettings[setting.key] = option"
 					>{{ option }}</button>
 				</div>
 			</div>

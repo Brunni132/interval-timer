@@ -4,6 +4,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { beep, loadAudio, playMetronome, say } from './audio';
 import { fetchExos, getSavedExos, type ExerciseConfig, type ExerciseList } from './exos';
 import { makePeriodicTaskPlanner, timeInSeconds } from './util';
+import { userSettings } from './UserSettings';
 import Settings from './views/Settings.vue';
 import { acquireWakeLock, releaseWakeLock } from './wakelock';
 
@@ -38,8 +39,8 @@ async function loadExos() {
 	try {
 		const savedCode = getSavedExos()
 		const code = savedCode ?? await fetchExos()
-		const run = new Function("beep", "say", "hold", "step", "tick", "skipping", "setLine", `"use strict";\n${code}`)
-		const result: ExerciseConfig | ExerciseList = run(beep, say, hold, step, playMetronome, skipping, setLine)
+		const run = new Function("beep", "say", "hold", "step", "tick", "skipping", "setLine", "settings", `"use strict";\n${code}`)
+		const result: ExerciseConfig | ExerciseList = run(beep, say, hold, step, playMetronome, skipping, setLine, userSettings.values)
 
 		if (savedCode !== null && Array.isArray(result)) {
 			localStorage.clear()
@@ -51,6 +52,7 @@ async function loadExos() {
 		if (Array.isArray(result) || !Array.isArray(result?.settings) || !Array.isArray(result?.exos)) {
 			throw new Error('Exercise code must return settings and exos arrays.')
 		}
+		userSettings.applySettings(result.settings)
 		exerciseConfig.value = result
 		return true
 	}
