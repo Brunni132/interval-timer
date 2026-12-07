@@ -33,8 +33,7 @@ function selectTimerSetting(key: string, value: string) {
 const extensions = [javascript(), oneDark]
 
 const emit = defineEmits<{
-	(e: 'update'): void
-	(e: 'close'): void
+	(e: 'close', codeSaved?: boolean): void
 }>()
 
 function goBack() {
@@ -50,8 +49,7 @@ function goBack() {
 function finishEditing(save: boolean) {
 	if (save) updateExos(exosText.value)
 	saveDialog.value?.close()
-	emit('close')
-	if (save) emit('update')
+	emit('close', save)
 }
 
 onMounted(async () => {
@@ -68,7 +66,7 @@ onMounted(async () => {
 		<button
 			type="button"
 			@click="goBack"
-			class="inline-flex items-center gap-2 rounded-full bg-zinc-700 px-5 py-3 text-base font-bold text-white hover:bg-zinc-600">
+			class="inline-flex items-center gap-2 rounded-full bg-zinc-700 px-5 py-3 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 hover:bg-zinc-600 active:scale-95">
 			<ChevronLeft class="h-5 w-5" aria-hidden="true" />
 			Back
 		</button>
@@ -91,7 +89,7 @@ onMounted(async () => {
 						type="button"
 						:aria-pressed="timerSettings[setting.key] === option"
 						:class="timerSettings[setting.key] === option ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
-						class="min-h-12 min-w-14 rounded-full px-3 text-base font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 sm:min-w-20 sm:px-4"
+						class="min-h-12 min-w-14 rounded-full px-3 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 sm:min-w-20 sm:px-4"
 						@click="selectTimerSetting(setting.key, option)"
 					>{{ option }}</button>
 				</div>
@@ -140,13 +138,13 @@ onMounted(async () => {
 	  >
 		<h2 id="save-dialog-title" class="text-xl font-bold">Save changes to the exercise code?</h2>
 		<div class="mt-6 flex flex-wrap justify-end gap-2">
-			<button type="button" autofocus class="rounded-full bg-zinc-700 px-4 py-2 font-bold hover:bg-zinc-600" @click="saveDialog?.close()">
+			<button type="button" autofocus class="rounded-full bg-zinc-700 px-4 py-2 font-bold shadow-xl transition-transform hover:scale-105 hover:bg-zinc-600 active:scale-95" @click="saveDialog?.close()">
 				Keep editing
 			</button>
-			<button type="button" class="rounded-full bg-zinc-700 px-4 py-2 font-bold hover:bg-zinc-600" @click="finishEditing(false)">
+			<button type="button" class="rounded-full bg-zinc-700 px-4 py-2 font-bold shadow-xl transition-transform hover:scale-105 hover:bg-zinc-600 active:scale-95" @click="finishEditing(false)">
 				Discard
 			</button>
-			<button type="button" class="rounded-full bg-blue-700 px-4 py-2 font-bold hover:bg-blue-600" @click="finishEditing(true)">
+			<button type="button" class="rounded-full bg-blue-700 px-4 py-2 font-bold shadow-xl transition-transform hover:scale-105 hover:bg-blue-600 active:scale-95" @click="finishEditing(true)">
 				Save
 			</button>
 		</div>

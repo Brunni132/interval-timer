@@ -32,19 +32,19 @@ let iterator: Generator<any, void, unknown>
 const timer = makePeriodicTaskPlanner()
 
 const settingsOpen = ref(false)
+let resumeAfterSettings = false
 
 async function loadExos() {
-	const code = await fetchExos()
-
 	try {
+		const code = await fetchExos()
 		const run = new Function("beep", "say", "hold", "step", "tick", "skipping", "setLine", `"use strict";\n${code}`)
-		resetUi()
 		exercises.value = run(beep, say, hold, step, playMetronome, skipping, setLine)
+		return true
 	}
 	catch (e: unknown) {
 		console.error(e)
 		alert(`The code cannot be compiled ${e}`)
-		settingsOpen.value = true
+		return false
 	}
 }
 
@@ -61,11 +61,27 @@ const isPaused = computed({
 		}
 		else {
 			nextExpectedTick = timeInSeconds() + 1
-			timer.planEvery(1, timerFunction, false)
+			timer.planAsyncEvery(1, timerFunction, false)
 			await acquireWakeLock()
 		}
 	}
 })
+
+function openSettings() {
+	resumeAfterSettings = state.value === TimerState.Running && !isPaused.value
+	isPaused.value = true
+	settingsOpen.value = true
+}
+
+async function closeSettings(codeSaved = false) {
+	if (codeSaved && !await loadExos()) return
+
+	settingsOpen.value = false
+	if (resumeAfterSettings && state.value === TimerState.Running) {
+		isPaused.value = false
+	}
+	resumeAfterSettings = false
+}
 
 function step() {
 	stepCounter += 1
@@ -199,7 +215,8 @@ function onKeyDown(e: KeyboardEvent) {
 }
 
 onMounted(async () => {
-	await loadExos()
+	await resetUi()
+	if (!await loadExos()) openSettings()
 	await loadAudio()
 
 	window.addEventListener('keydown', onKeyDown)
@@ -212,7 +229,7 @@ onUnmounted(async () => {
 </script>
 
 <template>
-	<Settings v-if="settingsOpen" @update="loadExos" @close="settingsOpen = false" />
+	<Settings v-if="settingsOpen" @close="closeSettings" />
 	<div v-else :class="`min-h-screen flex flex-col items-center justify-center transition-colors duration-500 text-white bg-${bgColor} p-8`">
 		<div class="max-w-md w-full text-center space-y-8 shrink-0">
 			<div class="relative w-full">
@@ -223,7 +240,7 @@ onUnmounted(async () => {
 				<button
 					type="button"
 					class="absolute right-0 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 hover:bg-white/10 text-white active:scale-95 transition"
-					@click="settingsOpen = true; isPaused = true">
+					@click="openSettings">
 					<SettingsIcon class="h-5 w-5" />
 				</button>
 			</div>
