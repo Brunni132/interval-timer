@@ -1,5 +1,9 @@
+export function getSavedExos() {
+	return localStorage.getItem('exos2') || null
+}
+
 export async function fetchExos() {
-	const savedConfig = localStorage.getItem('exos2')
+	const savedConfig = getSavedExos()
 	if (savedConfig) return savedConfig
 
 	const base = new URL('.', window.location.href).pathname

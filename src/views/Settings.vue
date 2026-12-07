@@ -1,14 +1,34 @@
 <script setup lang="ts">
-import { ref, onMounted, shallowRef } from 'vue';
+import { ref, onMounted } from 'vue';
+import { ChevronLeft } from 'lucide-vue-next'
 import { Codemirror } from 'vue-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
 import { oneDark } from '@codemirror/theme-one-dark'
-import { fetchExos, updateExos } from '../exos'
+import { fetchExos, getSavedExos, updateExos } from '../exos'
 import { getVolume, say, updateVolume } from '../audio';
 
 const exosText = ref('')
+const saveDialog = ref<HTMLDialogElement | null>(null)
+let loadedCode = ''
 const configError = ref<string | null>(null);
 const volume = ref(1)
+
+const timerSettingsOptions = [
+	{ key: 'repLength', label: 'Rep length', options: ['15', '20', '30', '60'], initial: '15' },
+	{ key: 'pauseEveryLegs', label: 'Pause every legs', options: ['none', 'each', 'each 2'], initial: 'none' },
+	{ key: 'timeSignature', label: 'Time signature', options: ['4', '5'], initial: '5' },
+]
+
+const timerSettings = ref<Record<string, string>>({})
+for (const { key, options, initial } of timerSettingsOptions) {
+	const saved = localStorage.getItem(key)
+	timerSettings.value[key] = saved !== null && options.includes(saved) ? saved : initial
+}
+
+function selectTimerSetting(key: string, value: string) {
+	timerSettings.value[key] = value
+	localStorage.setItem(key, value)
+}
 
 const extensions = [javascript(), oneDark]
 
@@ -17,31 +37,65 @@ const emit = defineEmits<{
 	(e: 'close'): void
 }>()
 
-function saveConfig() {
-	updateExos(exosText.value)
+function goBack() {
+	const savedCode = getSavedExos() ?? loadedCode
+	if (exosText.value === savedCode.replace(/\r\n?/g, '\n')) {
+		emit('close')
+		return
+	}
+
+	saveDialog.value?.showModal()
+}
+
+function finishEditing(save: boolean) {
+	if (save) updateExos(exosText.value)
+	saveDialog.value?.close()
 	emit('close')
-	emit('update')
+	if (save) emit('update')
 }
 
 onMounted(async () => {
-  exosText.value = await fetchExos()
   volume.value = getVolume()
+  loadedCode = await fetchExos()
+  exosText.value = loadedCode.replace(/\r\n?/g, '\n')
 })
 </script>
 
 <template>
-  <div class="min-h-screen bg-zinc-900 flex flex-col items-center justify-center text-white p-8">
+  <div class="min-h-screen bg-zinc-900 flex flex-col items-center justify-center text-white p-4 sm:p-8">
 	<div class="max-w-2xl w-full space-y-8">
-	  <div class="flex items-center justify-between">
-		<h1 class="text-4xl font-bold tracking-tight uppercase opacity-80">Settings</h1>
+	  <div class="flex items-center gap-3 sm:gap-5">
 		<button
-			@click="emit('close')"
-			class="px-8 py-4 bg-zinc-700 text-sm text-white font-bold rounded-full hover:scale-105 active:scale-95 transition-transform shadow-xl uppercase">
-			Back to timer
+			type="button"
+			@click="goBack"
+			class="inline-flex items-center gap-2 rounded-full bg-zinc-700 px-5 py-3 text-base font-bold text-white hover:bg-zinc-600">
+			<ChevronLeft class="h-5 w-5" aria-hidden="true" />
+			Back
 		</button>
+		<h1 class="text-3xl font-bold tracking-tight uppercase opacity-80 sm:text-4xl">Settings</h1>
 	  </div>
 
 	  <div class="text-left space-y-4">
+			<div
+				v-for="setting in timerSettingsOptions"
+				:key="setting.key"
+				role="group"
+				:aria-labelledby="setting.key + '-label'"
+				class="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1"
+			>
+				<span :id="setting.key + '-label'" class="whitespace-nowrap">{{ setting.label }}</span>
+				<div class="ml-auto flex flex-wrap justify-end gap-1 sm:gap-2">
+					<button
+						v-for="option in setting.options"
+						:key="option"
+						type="button"
+						:aria-pressed="timerSettings[setting.key] === option"
+						:class="timerSettings[setting.key] === option ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
+						class="min-h-12 min-w-14 rounded-full px-3 text-base font-bold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 sm:min-w-20 sm:px-4"
+						@click="selectTimerSetting(setting.key, option)"
+					>{{ option }}</button>
+				</div>
+			</div>
 		<div class="flex">
 			<span>Volume</span>
 			<input
@@ -55,7 +109,7 @@ onMounted(async () => {
 			<span>{{ Math.round(volume * 100) }}%</span>
 		</div>
 
-		<p class="text-sm text-white/60">Modify the exercise configuration below. Changes are saved to local storage.</p>
+		<p class="text-sm text-white/60">You can edit the exercise configuration below.</p>
 
 		<div class="relative group">
 		  <!-- <div class="absolute -inset-1 bg-gradient-to-r from-sky-500 to-purple-600 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div> -->
@@ -79,21 +133,24 @@ onMounted(async () => {
 		</div>
 	  </div>
 
-	  <div class="flex flex-1 justify-end">
-		<span>
-			<button
-				@click="saveConfig"
-				class="mx-1 px-8 py-4 bg-blue-700 text-sm text-white font-bold rounded-full hover:scale-105 active:scale-95 transition-transform shadow-xl uppercase">
-				Save code
+	  <dialog
+		ref="saveDialog"
+		aria-labelledby="save-dialog-title"
+		class="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-white/10 bg-zinc-900 p-6 text-white shadow-2xl backdrop:bg-black/60"
+	  >
+		<h2 id="save-dialog-title" class="text-xl font-bold">Save changes to the exercise code?</h2>
+		<div class="mt-6 flex flex-wrap justify-end gap-2">
+			<button type="button" autofocus class="rounded-full bg-zinc-700 px-4 py-2 font-bold hover:bg-zinc-600" @click="saveDialog?.close()">
+				Keep editing
 			</button>
-
-			<button
-				@click="emit('close')"
-				class="mx-1 px-8 py-4 bg-zinc-700 text-sm text-white font-bold rounded-full hover:scale-105 active:scale-95 transition-transform shadow-xl uppercase">
-				Cancel
+			<button type="button" class="rounded-full bg-zinc-700 px-4 py-2 font-bold hover:bg-zinc-600" @click="finishEditing(false)">
+				Discard
 			</button>
-		</span>
-	  </div>
+			<button type="button" class="rounded-full bg-blue-700 px-4 py-2 font-bold hover:bg-blue-600" @click="finishEditing(true)">
+				Save
+			</button>
+		</div>
+	  </dialog>
 
 	  <!-- <div class="bg-white/5 rounded-xl p-6 text-sm text-white/40 space-y-2">
 		<h3 class="text-white/60 font-bold uppercase tracking-wider text-xs">Configuration Guide</h3>
