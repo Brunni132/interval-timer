@@ -81,67 +81,75 @@ function metronomeTick(timeLeft, total) {
 	if (!skipping()) tick(false);
 }
 
-return [
-	['Ticks & 1-minute breaks', function* () {
-		while (true) {
-			yield* sayAndHold('prepare', 7, 'sky-400', `Prepare` /*, metronomeTick*/);
-			step();
-			yield* hold(999, 'amber-400', 'Work', metronomeTick10);
-			step();
-			yield* sayAndHold('break', 60, 'purple-600', 'Break', announceLast(5));
-			step();
-		}
-	}],
-/*	['∞ sets, 2 legs, 8 reps, 7+3 secs', function* () {
-		for (let set = 1; set <= 100; set++) {
-			yield* routine(`#${set}`);
-		}
-	}],
-	['∞ sets, 2 legs, 10 reps, 7+3 secs', function* () {
-		for (let set = 1; set <= 100; set++) {
-			yield* routine(`#${set}`, { reps: 10 });
-		}
-	}],
-	['∞ sets, 2x8 reps, 7+3 secs', function* () {
-		for (let set = 1; set <= 100; set++) {
-			yield* routine(`#${set}`, { reps: 16, secondLeg: false });
-		}
-	}],
-	['∞ sets, 2x10 reps, 7+3 secs', function* () {
-		for (let set = 1; set <= 100; set++) {
-			yield* routine(`#${set}`, { reps: 20, secondLeg: false });
-		}
-	}],
-	['2 sets, 2 legs, 8 reps, 7+3 secs', function* () {
-		for (let set = 1; set <= 2; set++) {
-			yield* routine(`${set}/2`, { skipBreak: set === 2 });
-		}
-	}],*/
-	['30 sec plank', function* () {
-		for (let set = 1; set <= 100; set++) {
-			yield* sayAndHold('prepare', 7, 'sky-400', `Prepare #${set}`, announceLast(2));
-			step();
+return {
+	settings: [
+		{ key: 'repLength', label: 'Rep length', options: ['15', '20', '30', '60'], default: '15' },
+		{ key: 'pauseEveryLegs', label: 'Pause every legs', options: ['none', 'each', 'each 2'], default: 'each' },
+		{ key: 'timeSignature', label: 'Time signature', options: ['4', '5'], default: '5' },
+	],
 
-			yield* sayAndHold('work', 30, 'red-700', `Work #${set}`, announceLast(2));
-			step();
+	exos: [
+		['Ticks & 1-minute breaks', function* () {
+			while (true) {
+				yield* sayAndHold('prepare', 7, 'sky-400', `Prepare` /*, metronomeTick*/);
+				step();
+				yield* hold(999, 'amber-400', 'Work', metronomeTick10);
+				step();
+				yield* sayAndHold('break', 60, 'purple-600', 'Break', announceLast(5));
+				step();
+			}
+		}],
+	/*	['∞ sets, 2 legs, 8 reps, 7+3 secs', function* () {
+			for (let set = 1; set <= 100; set++) {
+				yield* routine(`#${set}`);
+			}
+		}],
+		['∞ sets, 2 legs, 10 reps, 7+3 secs', function* () {
+			for (let set = 1; set <= 100; set++) {
+				yield* routine(`#${set}`, { reps: 10 });
+			}
+		}],
+		['∞ sets, 2x8 reps, 7+3 secs', function* () {
+			for (let set = 1; set <= 100; set++) {
+				yield* routine(`#${set}`, { reps: 16, secondLeg: false });
+			}
+		}],
+		['∞ sets, 2x10 reps, 7+3 secs', function* () {
+			for (let set = 1; set <= 100; set++) {
+				yield* routine(`#${set}`, { reps: 20, secondLeg: false });
+			}
+		}],
+		['2 sets, 2 legs, 8 reps, 7+3 secs', function* () {
+			for (let set = 1; set <= 2; set++) {
+				yield* routine(`${set}/2`, { skipBreak: set === 2 });
+			}
+		}],*/
+		['30 sec plank', function* () {
+			for (let set = 1; set <= 100; set++) {
+				yield* sayAndHold('prepare', 7, 'sky-400', `Prepare #${set}`, announceLast(2));
+				step();
 
-			yield* sayAndHold('rest', 30, 'green-600', `Rest #${set}`);
-			step();
-		}
-	}],
-	['60 sec plank', function* () {
-		for (let set = 1; set <= 100; set++) {
-			yield* sayAndHold('prepare', 7, 'sky-400', `Prepare #${set}`, announceLast(2));
-			step();
+				yield* sayAndHold('work', 30, 'red-700', `Work #${set}`, announceLast(2));
+				step();
 
-			yield* sayAndHold('work', 60, 'red-700', `Work #${set}`, announceLast(2));
-			step();
+				yield* sayAndHold('rest', 30, 'green-600', `Rest #${set}`);
+				step();
+			}
+		}],
+		['60 sec plank', function* () {
+			for (let set = 1; set <= 100; set++) {
+				yield* sayAndHold('prepare', 7, 'sky-400', `Prepare #${set}`, announceLast(2));
+				step();
 
-			yield* sayAndHold('rest', 60, 'green-600', `Rest #${set}`);
-			step();
-		}
-	}],
-	['1 min 30 break', function* () {
-		yield* sayAndHold('break', 90, 'purple-600', 'Break', announceLast(5));
-	}],
-];
+				yield* sayAndHold('work', 60, 'red-700', `Work #${set}`, announceLast(2));
+				step();
+
+				yield* sayAndHold('rest', 60, 'green-600', `Rest #${set}`);
+				step();
+			}
+		}],
+		['1 min 30 break', function* () {
+			yield* sayAndHold('break', 90, 'purple-600', 'Break', announceLast(5));
+		}],
+	]
+};

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Pause, Play, Settings as SettingsIcon, FastForward, Square } from 'lucide-vue-next';
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { beep, loadAudio, playMetronome, say } from './audio';
-import { fetchExos } from './exos';
+import { fetchExos, type ExerciseConfig, type ExerciseList } from './exos';
 import { makePeriodicTaskPlanner, timeInSeconds } from './util';
 import Settings from './views/Settings.vue';
 import { acquireWakeLock, releaseWakeLock } from './wakelock';
@@ -27,7 +27,7 @@ let nextExpectedTick = 0
 let stepCounter = 0
 let isSkipping = false
 
-let exercises = ref<[string, () => Generator<number, void, unknown>][]>([])
+const exerciseConfig = shallowRef<ExerciseConfig>({ settings: [], exos: [] })
 let iterator: Generator<any, void, unknown>
 const timer = makePeriodicTaskPlanner()
 
@@ -38,7 +38,8 @@ async function loadExos() {
 	try {
 		const code = await fetchExos()
 		const run = new Function("beep", "say", "hold", "step", "tick", "skipping", "setLine", `"use strict";\n${code}`)
-		exercises.value = run(beep, say, hold, step, playMetronome, skipping, setLine)
+		const result: ExerciseConfig | ExerciseList = run(beep, say, hold, step, playMetronome, skipping, setLine)
+		exerciseConfig.value = Array.isArray(result) ? { settings: [], exos: result } : result
 		return true
 	}
 	catch (e: unknown) {
@@ -229,7 +230,7 @@ onUnmounted(async () => {
 </script>
 
 <template>
-	<Settings v-if="settingsOpen" @close="closeSettings" />
+	<Settings v-if="settingsOpen" :timer-settings-options="exerciseConfig.settings" @close="closeSettings" />
 	<div v-else :class="`min-h-screen flex flex-col items-center justify-center transition-colors duration-500 text-white bg-${bgColor} p-8`">
 		<div class="max-w-md w-full text-center space-y-8 shrink-0">
 			<div class="relative w-full">
@@ -256,7 +257,7 @@ onUnmounted(async () => {
 
 			<div v-if="state === TimerState.Idle || state === TimerState.Finished" class="pt-8 flex flex-col items-center gap-4">
 				<button
-					v-for="exo of exercises"
+					v-for="exo of exerciseConfig.exos"
 					@click="startExercise(exo[1]())"
 					class="px-8 py-4 bg-white text-black font-bold rounded-full hover:scale-105 active:scale-95 transition-transform shadow-xl uppercase tracking-widest">
 					{{ exo[0] }}

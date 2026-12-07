@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, watch } from 'vue';
 import { ChevronLeft } from 'lucide-vue-next'
 import { Codemirror } from 'vue-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
 import { oneDark } from '@codemirror/theme-one-dark'
-import { fetchExos, getSavedExos, updateExos } from '../exos'
+import { fetchExos, getSavedExos, updateExos, type TimerSettingOption } from '../exos'
 import { getVolume, say, updateVolume } from '../audio';
 
 const exosText = ref('')
@@ -13,17 +13,16 @@ let loadedCode = ''
 const configError = ref<string | null>(null);
 const volume = ref(1)
 
-const timerSettingsOptions = [
-	{ key: 'repLength', label: 'Rep length', options: ['15', '20', '30', '60'], initial: '15' },
-	{ key: 'pauseEveryLegs', label: 'Pause every legs', options: ['none', 'each', 'each 2'], initial: 'none' },
-	{ key: 'timeSignature', label: 'Time signature', options: ['4', '5'], initial: '5' },
-]
+const props = defineProps<{ timerSettingsOptions: TimerSettingOption[] }>()
 
 const timerSettings = ref<Record<string, string>>({})
-for (const { key, options, initial } of timerSettingsOptions) {
-	const saved = localStorage.getItem(key)
-	timerSettings.value[key] = saved !== null && options.includes(saved) ? saved : initial
-}
+watch(() => props.timerSettingsOptions, (settings) => {
+	timerSettings.value = Object.fromEntries(settings.map((setting) => {
+		const saved = localStorage.getItem(setting.key)
+		const selected = saved !== null && setting.options.includes(saved) ? saved : setting.default
+		return [setting.key, selected]
+	}))
+}, { immediate: true })
 
 function selectTimerSetting(key: string, value: string) {
 	timerSettings.value[key] = value

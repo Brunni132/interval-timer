@@ -1,3 +1,17 @@
+export interface TimerSettingOption {
+	key: string
+	label: string
+	options: string[]
+	default: string
+}
+
+export type ExerciseList = [string, () => Generator<number, void, unknown>][]
+
+export interface ExerciseConfig {
+	settings: TimerSettingOption[]
+	exos: ExerciseList
+}
+
 export function getSavedExos() {
 	return localStorage.getItem('exos2') || null
 }
