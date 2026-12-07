@@ -45,6 +45,13 @@ function finishEditing(save: boolean) {
 	emit('close', save)
 }
 
+function clearData() {
+	if (!window.confirm('Clear all saved data for this site, including exercise code and preferences, and reload the page?')) return
+
+	localStorage.clear()
+	window.location.reload()
+}
+
 onMounted(async () => {
   volume.value = getVolume()
   loadedCode = await fetchExos()
@@ -100,11 +107,11 @@ onMounted(async () => {
 			<span>{{ Math.round(volume * 100) }}%</span>
 		</div>
 
-		<p class="text-sm text-white/60">You can edit the exercise configuration below.</p>
-
-		<div class="relative group">
-		  <!-- <div class="absolute -inset-1 bg-gradient-to-r from-sky-500 to-purple-600 rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div> -->
-		  <div class="relative bg-zinc-950 border border-white/10 rounded-xl overflow-hidden shadow-2xl">
+		<details>
+		  <summary class="list-item cursor-pointer rounded-xl bg-zinc-800 px-4 py-3 font-semibold hover:bg-zinc-700">
+			Customize exercises code
+		  </summary>
+		  <div class="relative mt-3 bg-zinc-950 border border-white/10 rounded-xl overflow-hidden shadow-2xl">
 			<codemirror
 			  v-model="exosText"
 			  placeholder="Code goes here..."
@@ -121,6 +128,14 @@ onMounted(async () => {
 			<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
 			{{ configError }}
 		  </div>
+		</details>
+		<div class="flex min-h-14 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1">
+			<span>Clear all saved data and start fresh</span>
+			<button
+				type="button"
+				class="ml-auto min-h-12 rounded-full bg-red-700 px-4 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 hover:bg-red-600 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"
+				@click="clearData"
+			>Clear data</button>
 		</div>
 	  </div>
 
