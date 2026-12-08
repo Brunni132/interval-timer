@@ -2,7 +2,7 @@
 import { Pause, Play, Settings as SettingsIcon, FastForward, Square } from 'lucide-vue-next';
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { beep, loadAudio, playMetronome, say } from './audio';
-import { fetchExos, getSavedExos, type ExerciseConfig, type ExerciseList } from './exos';
+import { fetchExos, getSavedExos, type ExerciseConfig, type ExerciseList, type TimerSettingOption } from './exos';
 import { makePeriodicTaskPlanner, timeInSeconds } from './util';
 import { userSettings } from './UserSettings';
 import Settings from './views/Settings.vue';
@@ -29,6 +29,7 @@ let stepCounter = 0
 let isSkipping = false
 
 const exerciseConfig = shallowRef<ExerciseConfig>({ settings: [], exos: [] })
+const timerSettingsOptions = shallowRef<TimerSettingOption[]>([])
 let iterator: Generator<any, void, unknown>
 const timer = makePeriodicTaskPlanner()
 
@@ -36,6 +37,27 @@ const settingsOpen = ref(false)
 const settingsView = ref<InstanceType<typeof Settings> | null>(null)
 let resumeAfterSettings = false
 let hasBackGuard = Boolean(window.history.state?.intervalTimerBackGuard)
+
+function applyScriptSettings(source: ExerciseConfig['settings']) {
+	const options = typeof source === 'function' ? source() : source
+	if (!Array.isArray(options)) {
+		throw new Error('Exercise settings must be an array or a function that returns an array.')
+	}
+	userSettings.applySettings(options)
+	timerSettingsOptions.value = [...options]
+}
+
+function refreshScriptSettings() {
+	const source = exerciseConfig.value.settings
+	if (typeof source !== 'function') return
+
+	try {
+		applyScriptSettings(source)
+	} catch (error) {
+		console.error(error)
+		alert(`Could not refresh exercise settings: ${error}`)
+	}
+}
 
 async function loadExos() {
 	try {
@@ -51,10 +73,10 @@ async function loadExos() {
 			return true
 		}
 
-		if (Array.isArray(result) || !Array.isArray(result?.settings) || !Array.isArray(result?.exos)) {
-			throw new Error('Exercise code must return settings and exos arrays.')
+		if (Array.isArray(result) || !Array.isArray(result?.exos)) {
+			throw new Error('Exercise code must return a settings definition and an exos array.')
 		}
-		userSettings.applySettings(result.settings)
+		applyScriptSettings(result.settings)
 		exerciseConfig.value = result
 		return true
 	}
@@ -88,6 +110,7 @@ function openSettings() {
 	guardBrowserBack()
 	resumeAfterSettings = state.value === TimerState.Running && !isPaused.value
 	isPaused.value = true
+	refreshScriptSettings()
 	settingsOpen.value = true
 }
 
@@ -280,7 +303,13 @@ onUnmounted(async () => {
 </script>
 
 <template>
-	<Settings v-if="settingsOpen" ref="settingsView" :timer-settings-options="exerciseConfig.settings" @close="closeSettings" />
+	<Settings
+		v-if="settingsOpen"
+		ref="settingsView"
+		:timer-settings-options="timerSettingsOptions"
+		@change="refreshScriptSettings"
+		@close="closeSettings"
+	/>
 	<div v-else :class="`min-h-screen flex flex-col items-center justify-center transition-colors duration-500 text-white bg-${bgColor} p-8`">
 		<div class="max-w-md w-full text-center space-y-8 shrink-0">
 			<div class="relative w-full">

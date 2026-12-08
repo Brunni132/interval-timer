@@ -65,9 +65,7 @@ function metronomeTick10(timeLeft, total) {
 
 	const elapsed = total - timeLeft;
 	setLine(-1, total - timeLeft)
-	setLine(0, printSets(elapsed, 15));
-	setLine(1, printSets(elapsed, 20));
-	setLine(2, printSets(elapsed, 30));
+	setLine(0, printSets(elapsed, params.repLength));
 
 	if (timeLeft % 5 == 4) {
 		tick(true);
@@ -81,26 +79,31 @@ function metronomeTick(timeLeft, total) {
 	if (!skipping()) tick(false);
 }
 
-const timeSignature = () => (settings.timeSignature ?? 1) === 1 ? 5 : 4;
-const repLengthOptions = () => timeSignature() === 5 ? ['15', '20', '30', '60'] : ['16', '20', '32', '60'];
-const repLength = () => Number(repLengthOptions()[settings.repLength])
+const params = {
+	get timeSignature() { return settings.timeSignature === 1 ? 5 : 4; },
+	get repLengthOptions() { return this.timeSignature === 5 ? ['15', '20', '30', '60'] : ['16', '20', '32', '60']; },
+	get repLength() { return Number(this.repLengthOptions[settings.repLength]); },
+	pauseLengthOptions: ['60', '90', '120'],
+	get pauseLength() { return this.pauseLengthOptions[settings.pauseLength]; }
+}
 
 return {
-	settings: [
-		{ key: 'repLength', label: 'Rep length', options: repLengthOptions(), default: 0 },
+	settings: () => [
+		{ key: 'repLength', label: 'Rep length', options: params.repLengthOptions, default: 0 },
 		{ key: 'pauseEveryLegs', label: 'Pause every legs', options: ['none', 'each', 'each 2'], default: 1 },
 		{ key: 'timeSignature', label: 'Time signature', options: ['4', '5'], default: 1 },
+		{ key: 'pauseLength', label: 'Preferred break time', options: params.pauseLengthOptions, default: 0 },
 	],
 
 	exos: [
 		['Ticks & 1-minute breaks', function* () {
-			alert(repLength())
+			alert(params.repLength)
 			while (true) {
-				yield* sayAndHold('prepare', 7, 'sky-400', `Prepare` /*, metronomeTick*/);
+				yield* sayAndHold('prepare', 3, 'sky-400', `Prepare` /*, metronomeTick*/);
 				step();
 				yield* hold(999, 'amber-400', 'Work', metronomeTick10);
 				step();
-				yield* sayAndHold('break', 60, 'purple-600', 'Break', announceLast(5));
+				yield* sayAndHold('break', params.pauseLength, 'purple-600', 'Break', announceLast(5));
 				step();
 			}
 		}],

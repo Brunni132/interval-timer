@@ -8,7 +8,7 @@ export interface TimerSettingOption {
 export type ExerciseList = [string, () => Generator<number, void, unknown>][]
 
 export interface ExerciseConfig {
-	settings: TimerSettingOption[]
+	settings: TimerSettingOption[] | (() => TimerSettingOption[])
 	exos: ExerciseList
 }
 
