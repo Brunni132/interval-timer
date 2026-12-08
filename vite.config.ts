@@ -3,10 +3,10 @@ import vue from '@vitejs/plugin-vue';
 import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({command, isPreview, mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
-    base: './',
+    base: command === 'build' || isPreview ? '/products/interval-timer/' : '/',
     plugins: [vue(), tailwindcss()],
     resolve: {
       alias: {
