@@ -11,18 +11,11 @@ function* sayAndHold(soundName, seconds, bgCol, label, onTick) {
 }
 
 function printSets(elapsed, repTime) {
-	let series = 0;
-
-	if (params.repsPerCycle) {
-		// Add a 5 second pause between reps
-		const cycle = params.repsPerCycle * repTime + params.timeSignature;
-		const completedCycles = Math.floor(elapsed / cycle);
-		const repsInCycle = Math.min((elapsed % cycle) / repTime, params.repsPerCycle);
-		series = completedCycles * params.repsPerCycle + repsInCycle;
-	}
-	else {
-		series = elapsed / repTime;
-	}
+	// Add a 5 second pause between reps
+	const cycle = params.repsPerCycle * repTime + params.timeSignature;
+	const completedCycles = Math.floor(elapsed / cycle);
+	const repsInCycle = Math.min((elapsed % cycle) / repTime, params.repsPerCycle);
+	const series = completedCycles * params.repsPerCycle + repsInCycle;
 
 	return `${repTime} sec sets: ~${series.toFixed(1)}`
 }
@@ -52,7 +45,7 @@ const params = {
 	get repLength() { return Number(this.repLengthOptions[settings.repLength]); },
 	pauseLengthOptions: ['60', '90', '120'],
 	get pauseLength() { return this.pauseLengthOptions[settings.pauseLength]; },
-	get repsPerCycle() { return settings.pauseEveryLegs; }
+	get repsPerCycle() { return settings.pauseEveryLegs === 0 ? 10000000 : settings.pauseEveryLegs; }
 }
 
 return {
