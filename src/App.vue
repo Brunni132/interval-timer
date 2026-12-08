@@ -138,7 +138,7 @@ function onBrowserBack(event: PopStateEvent) {
 	if (!leftGuard || hasBackGuard) return
 
 	if (settingsOpen.value) {
-		guardBrowserBack()
+		window.history.forward()
 		settingsView.value?.goBack()
 	} else if (state.value === TimerState.Running) {
 		const wasPlaying = !isPaused.value
@@ -146,7 +146,8 @@ function onBrowserBack(event: PopStateEvent) {
 		if (window.confirm('Stop this exercise and return to the exercise list?')) {
 			void resetUi()
 		} else {
-			guardBrowserBack()
+			// Restore the existing entry so the next Back reaches the app again.
+			window.history.forward()
 			if (wasPlaying) isPaused.value = false
 		}
 	} else {
