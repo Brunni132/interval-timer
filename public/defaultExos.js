@@ -40,26 +40,29 @@ function metronomeTick(timeLeft, total) {
 }
 
 const params = {
-	get timeSignature() { return settings.timeSignature === 1 ? 5 : 4; },
 	get repLengthOptions() { return this.timeSignature === 5 ? ['10', '15', '20', '30', '60'] : ['12', '16', '20', '32', '60']; },
 	get repLength() { return Number(this.repLengthOptions[settings.repLength]); },
 	pauseLengthOptions: ['60', '90', '120'],
 	get pauseLength() { return this.pauseLengthOptions[settings.pauseLength]; },
-	get repsPerCycle() { return settings.pauseEveryLegs === 0 ? 10000000 : settings.pauseEveryLegs; }
+	prepareTimeOptions: ['3', '5', '7'],
+	get prepareTime() { return this.prepareTimeOptions[settings.prepareTime]; },
+	get timeSignature() { return settings.timeSignature === 1 ? 5 : 4; },
+	get repsPerCycle() { return settings.pauseEveryLegs === 0 ? 10000000 : settings.pauseEveryLegs; },
 }
 
 return {
 	settings: () => [
 		{ key: 'repLength', label: 'Rep length', options: params.repLengthOptions, default: 1 },
-		{ key: 'pauseEveryLegs', label: 'Add a pause (time signature)', options: ['none', 'each', 'each 2'], default: 1 },
+		{ key: 'pauseEveryLegs', label: 'Add a pause each [?] rep', options: ['none', 'each', 'each 2'], default: 1 },
 		{ key: 'timeSignature', label: 'Time signature', options: ['4', '5'], default: 1 },
 		{ key: 'pauseLength', label: 'Preferred break time', options: params.pauseLengthOptions, default: 0 },
+		{ key: 'prepareTime', label: 'Preparation time', options: params.prepareTimeOptions, default: 0 },
 	],
 
 	exos: [
 		['Ticks & 1-minute breaks', function* () {
 			while (true) {
-				yield* sayAndHold('prepare', 3, 'sky-400', `Prepare` /*, metronomeTick*/);
+				yield* sayAndHold('prepare', params.prepareTime, 'sky-400', `Prepare` /*, metronomeTick*/);
 				step();
 				yield* hold(999, 'amber-400', 'Work', metronomeTick10);
 				step();
