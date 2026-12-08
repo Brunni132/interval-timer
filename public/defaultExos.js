@@ -67,7 +67,7 @@ function metronomeTick10(timeLeft, total) {
 	setLine(-1, total - timeLeft)
 	setLine(0, printSets(elapsed, params.repLength));
 
-	if (timeLeft % 5 == 4) {
+	if (timeLeft % params.timeSignature == params.timeSignature - 1) {
 		tick(true);
 	}
 	else {
