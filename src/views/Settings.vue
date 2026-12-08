@@ -84,13 +84,13 @@ onMounted(async () => {
 				<span :id="setting.key + '-label'" class="whitespace-nowrap">{{ setting.label }}</span>
 				<div class="ml-auto flex flex-wrap justify-end gap-1 sm:gap-2">
 					<button
-						v-for="option in setting.options"
-						:key="option"
+						v-for="(option, index) in setting.options"
+						:key="index"
 						type="button"
-						:aria-pressed="timerSettings[setting.key] === option"
-						:class="timerSettings[setting.key] === option ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
+						:aria-pressed="timerSettings[setting.key] === index"
+						:class="timerSettings[setting.key] === index ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
 						class="min-h-12 min-w-14 rounded-full px-3 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 sm:min-w-20 sm:px-4"
-						@click="userSettings.set(setting.key, option); timerSettings[setting.key] = option"
+						@click="userSettings.set(setting.key, index); timerSettings[setting.key] = index"
 					>{{ option }}</button>
 				</div>
 			</div>

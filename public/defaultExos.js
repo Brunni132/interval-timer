@@ -81,16 +81,20 @@ function metronomeTick(timeLeft, total) {
 	if (!skipping()) tick(false);
 }
 
+const timeSignature = () => (settings.timeSignature ?? 1) === 1 ? 5 : 4;
+const repLengthOptions = () => timeSignature() === 5 ? ['15', '20', '30', '60'] : ['16', '20', '32', '60'];
+const repLength = () => Number(repLengthOptions()[settings.repLength])
+
 return {
 	settings: [
-		{ key: 'repLength', label: 'Rep length', options: ['15 (16)', '20', '30 (32)', '60'], default: '15 (16)' },
-		{ key: 'pauseEveryLegs', label: 'Pause every legs', options: ['none', 'each', 'each 2'], default: 'each' },
-		{ key: 'timeSignature', label: 'Time signature', options: ['4', '5'], default: '5' },
+		{ key: 'repLength', label: 'Rep length', options: repLengthOptions(), default: 0 },
+		{ key: 'pauseEveryLegs', label: 'Pause every legs', options: ['none', 'each', 'each 2'], default: 1 },
+		{ key: 'timeSignature', label: 'Time signature', options: ['4', '5'], default: 1 },
 	],
 
 	exos: [
 		['Ticks & 1-minute breaks', function* () {
-			alert(settings.repLength)
+			alert(repLength())
 			while (true) {
 				yield* sayAndHold('prepare', 7, 'sky-400', `Prepare` /*, metronomeTick*/);
 				step();
