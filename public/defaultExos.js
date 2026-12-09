@@ -26,7 +26,7 @@ function metronomeTick10(timeLeft, total) {
 
 	const elapsed = total - timeLeft;
 	setLine(-1, total - timeLeft)
-	setLine(0, printSets(elapsed, settings.repLength.value));
+	setLine(0, printSets(elapsed, settings.repLength));
 
 	if (timeLeft % settings.timeSignature == 0) {
 		tick(true);
@@ -38,6 +38,17 @@ function metronomeTick10(timeLeft, total) {
 
 function metronomeTick(timeLeft, total) {
 	if (!skipping()) tick(false);
+}
+
+function* metronomeRoutine() {
+	while (true) {
+		yield* sayAndHold('prepare', settings.prepareTime, 'sky-400', `Prepare` /*, metronomeTick*/);
+		step();
+		yield* hold(1000, 'amber-400', 'Work', metronomeTick10);
+		step();
+		yield* sayAndHold('break', settings.breakLength, 'purple-600', 'Break', announceLast(5));
+		step();
+	}
 }
 
 const repLengths = () => settings.timeSignature === 5
@@ -57,14 +68,7 @@ return {
 
 	exos: [
 		['Ticks & 1-minute breaks', function* () {
-			while (true) {
-				yield* sayAndHold('prepare', settings.prepareTime.value, 'sky-400', `Prepare` /*, metronomeTick*/);
-				step();
-				yield* hold(1000, 'amber-400', 'Work', metronomeTick10);
-				step();
-				yield* sayAndHold('break', settings.breakLength.value, 'purple-600', 'Break', announceLast(5));
-				step();
-			}
+			yield* metronomeRoutine();
 		}],
 		['30 sec plank', function* () {
 			for (let set = 1; set <= 100; set++) {

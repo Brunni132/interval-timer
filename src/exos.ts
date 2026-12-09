@@ -2,6 +2,7 @@ export interface TimerSettingOption {
 	key: string
 	label: string
 	options: string[]
+	values?: unknown[]
 	default: number | string
 }
 

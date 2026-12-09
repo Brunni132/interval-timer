@@ -39,10 +39,25 @@ const settingsView = ref<InstanceType<typeof Settings> | null>(null)
 let resumeAfterSettings = false
 let hasBackGuard = Boolean(window.history.state?.intervalTimerBackGuard)
 
-function applyScriptSettings(source: ExerciseConfig['settings']) {
+function resolveScriptSettings(source: ExerciseConfig['settings']) {
 	const options = typeof source === 'function' ? source() : source
 	if (!Array.isArray(options)) {
 		throw new Error('Exercise settings must be an array or a function that returns an array.')
+	}
+	return options
+}
+
+function applyScriptSettings(source: ExerciseConfig['settings'], initializing = false) {
+	let options = resolveScriptSettings(source)
+	if (initializing && typeof source === 'function' && options.some(setting => setting.values !== undefined)) {
+		// Let the function read the newly defined values when building dependent options.
+		userSettings.applySettings(options)
+		try {
+			options = resolveScriptSettings(source)
+		} catch (error) {
+			userSettings.applySettings(timerSettingsOptions.value)
+			throw error
+		}
 	}
 	userSettings.applySettings(options)
 	timerSettingsOptions.value = [...options]
@@ -64,8 +79,13 @@ async function loadExos() {
 	try {
 		const savedCode = getSavedExos()
 		const code = savedCode ?? await fetchExos()
-		const run = new Function("beep", "say", "hold", "step", "tick", "skipping", "setLine", "settings", `"use strict";\n${code}`)
-		const result: ExerciseConfig | ExerciseList = run(beep, say, hold, step, playMetronome, skipping, setLine, userSettings.values)
+		const run = new Function(
+			'beep', 'say', 'hold', 'step', 'tick', 'skipping', 'setLine', 'settings', 'setSettingIndex',
+			`"use strict";\n${code}`,
+		)
+		const result: ExerciseConfig | ExerciseList = run(
+			beep, say, hold, step, playMetronome, skipping, setLine, userSettings.settings, userSettings.setIndex,
+		)
 
 		if (savedCode !== null && Array.isArray(result)) {
 			localStorage.clear()
@@ -77,7 +97,7 @@ async function loadExos() {
 		if (Array.isArray(result) || !Array.isArray(result?.exos)) {
 			throw new Error('Exercise code must return a settings definition and an exos array.')
 		}
-		applyScriptSettings(result.settings)
+		applyScriptSettings(result.settings, true)
 		exerciseConfig.value = result
 		return true
 	}
