@@ -29,20 +29,25 @@ function metronomeTick(timeLeft, total) {
 	if (skipping()) return
 
 	const elapsed = total - timeLeft;
-	const repTime = settings.repLength;
-	const { completedSets, remainder, isBreak } = countSets(elapsed, repTime);
+	const { completedSets, remainder, isBreak } = countSets(elapsed, settings.repLength);
+
 	setLine(-1, total - timeLeft)
 	if (isBreak) {
-		setLine(0, `${completedSets} reps (break: ${remainder} sec)`);
-	} else {
-		setLine(0, `${completedSets} reps (${remainder} sec left)`);
-	}
+		setLine(0, `${completedSets} reps, break: ${remainder} sec left`);
 
-	if (timeLeft % settings.timeSignature == 0) {
-		if (settings.announceTicks === 0) tick(true);
-	}
-	else {
-		tick(false);
+		if (remainder === pauseBetweenReps()) {
+			settings.announceTicks ? say('break') : tick(true);
+		} else {
+			tick(false);
+		}
+	} else {
+		setLine(0, `${completedSets} reps, ${remainder} sec left`);
+
+		if (remainder % settings.timeSignature === 0) {
+			settings.announceTicks ? say(Math.floor(remainder / settings.timeSignature).toString()) : tick(true);
+		} else {
+			tick(false);
+		}
 	}
 }
 
