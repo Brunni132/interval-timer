@@ -158,7 +158,7 @@ function createMetronomeSound(frequency: number, volume: number) {
 }
 
 
-export function playMetronome(accent = false) {
+export function playMetronome(accent = false, double = false) {
 	if (muteSound) return
 	stopAllSources()
 
@@ -167,19 +167,22 @@ export function playMetronome(accent = false) {
 		commonSound = createMetronomeSound(440, 0.7)
 	}
 
-	const gainNode = audioContext.createGain()
-	gainNode.gain.value = getVolumeGain()
-	gainNode.connect(audioContext.destination)
+	const start = audioContext.currentTime
+	const volume = getVolumeGain()
+	for (const delay of double ? [0, 0.15] : [0]) {
+		const gainNode = audioContext.createGain()
+		gainNode.gain.value = volume
+		gainNode.connect(audioContext.destination)
 
-	const source = audioContext.createBufferSource()
-	source.buffer = accent ? accentSound : commonSound
-	source.connect(gainNode)
-	addSource(source)
-	source.addEventListener('ended', () => gainNode.disconnect(), { once: true })
+		const source = audioContext.createBufferSource()
+		source.buffer = accent ? accentSound : commonSound
+		source.connect(gainNode)
+		addSource(source)
+		source.addEventListener('ended', () => gainNode.disconnect(), { once: true })
 
-	const time = audioContext.currentTime
-	source.start(time)
-	source.stop(time + 0.05)
+		source.start(start + delay)
+		source.stop(start + delay + 0.05)
+	}
 }
 
 export function beep(frequency = 440, duration = 0.1) {

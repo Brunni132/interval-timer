@@ -36,7 +36,7 @@ function metronomeTick(timeLeft, total) {
 		setLine(0, `${completedSets} reps, break: ${remainder} sec left`);
 
 		if (remainder === pauseBetweenReps()) {
-			settings.announceTicks ? say('break') : tick(true);
+			settings.announceTicks ? say('break') : tick(true, true);
 		} else {
 			tick(false);
 		}
