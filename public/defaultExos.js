@@ -11,22 +11,33 @@ function* sayAndHold(soundName, seconds, bgCol, label, onTick) {
 }
 
 function printSets(elapsed, repTime) {
-	// Add a 5 second pause between reps
 	const repsPerCycle = settings.pauseEveryLegs;
-	const cycle = repsPerCycle * repTime + settings.timeSignature;
+	const measure = settings.timeSignature;
+	const workTime = repsPerCycle * repTime;
+	const cycle = workTime + measure;
 	const completedCycles = Math.floor(elapsed / cycle);
-	const repsInCycle = Math.min((elapsed % cycle) / repTime, repsPerCycle);
-	const series = completedCycles * repsPerCycle + repsInCycle;
+	const cycleElapsed = elapsed % cycle;
+	const workElapsed = Math.min(cycleElapsed, workTime);
 
-	return `${repTime} sec sets: ~${series.toFixed(1)}`
+	return {
+		completedSets: completedCycles * repsPerCycle + Math.floor(workElapsed / repTime),
+		remainder: workElapsed % repTime,
+		isBreak: cycleElapsed >= workTime,
+	};
 }
 
 function metronomeTick(timeLeft, total) {
 	if (skipping()) return
 
 	const elapsed = total - timeLeft;
+	const repTime = settings.repLength;
+	const { completedSets, remainder, isBreak } = printSets(elapsed, repTime);
 	setLine(-1, total - timeLeft)
-	setLine(0, printSets(elapsed, settings.repLength));
+	if (isBreak) {
+		setLine(0, `${completedSets} reps (break)`);
+	} else {
+		setLine(0, `${completedSets} reps + ${remainder}/${settings.repLength} sec`);
+	}
 
 	if (timeLeft % settings.timeSignature == 0) {
 		if (settings.announceTicks === 0) tick(true);
