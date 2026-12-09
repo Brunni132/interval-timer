@@ -10,19 +10,18 @@ function* sayAndHold(soundName, seconds, bgCol, label, onTick) {
 	yield* hold(seconds, bgCol, label, onTick)
 }
 
-function printSets(elapsed, repTime) {
-	const repsPerCycle = settings.pauseEveryLegs;
-	const measure = settings.timeSignature;
-	const workTime = repsPerCycle * repTime;
-	const cycle = workTime + measure;
+function countSets(elapsed, repTime) {
+	const cycleTime = settings.repsPerCycle * repTime;
+	const cycle = cycleTime + pauseBetweenReps();
 	const completedCycles = Math.floor(elapsed / cycle);
 	const cycleElapsed = elapsed % cycle;
-	const workElapsed = Math.min(cycleElapsed, workTime);
+	const workElapsed = Math.min(cycleElapsed, cycleTime);
+	const isBreak = cycleElapsed >= cycleTime;
 
 	return {
-		completedSets: completedCycles * repsPerCycle + Math.floor(workElapsed / repTime),
-		remainder: workElapsed % repTime,
-		isBreak: cycleElapsed >= workTime,
+		completedSets: completedCycles * settings.repsPerCycle + Math.floor(workElapsed / repTime),
+		remainder: isBreak ? cycle - cycleElapsed : repTime - workElapsed % repTime,
+		isBreak,
 	};
 }
 
@@ -31,12 +30,12 @@ function metronomeTick(timeLeft, total) {
 
 	const elapsed = total - timeLeft;
 	const repTime = settings.repLength;
-	const { completedSets, remainder, isBreak } = printSets(elapsed, repTime);
+	const { completedSets, remainder, isBreak } = countSets(elapsed, repTime);
 	setLine(-1, total - timeLeft)
 	if (isBreak) {
-		setLine(0, `${completedSets} reps (break)`);
+		setLine(0, `${completedSets} reps (break: ${remainder} sec)`);
 	} else {
-		setLine(0, `${completedSets} reps + ${remainder}/${settings.repLength} sec`);
+		setLine(0, `${completedSets} reps (${remainder} sec left)`);
 	}
 
 	if (timeLeft % settings.timeSignature == 0) {
@@ -58,12 +57,14 @@ function* metronomeRoutine() {
 	}
 }
 
+const pauseBetweenReps = () => settings.useDifferentPause || settings.timeSignature;
+
 return {
 	settings: () => {
 		const repLengths = settings.timeSignature === 4 ? [8, 12, 16, 20, 32] : [5, 10, 15, 20, 30];
 		return [
 			{ key: 'repLength', label: 'Rep length', options: repLengths.map(seconds => seconds + 's'), values: repLengths, default: repLengths[2] },
-			{ key: 'pauseEveryLegs', label: 'Add pause', options: ['never', 'each rep', 'each 2 reps'], values: [10000000, 1, 2], default: 1 },
+			{ key: 'repsPerCycle', label: 'Add pause', options: ['never', 'each rep', 'each 2 reps'], values: [10000000, 1, 2], default: 1 },
 			{ key: 'useDifferentPause', label: '...of', options: ['pattern', '3s', '4s', '5s'], values: [0, 3, 4, 5], default: 0 },
 			{ key: 'timeSignature', label: 'Accent pattern', options: ['each 4s', 'each 5s'], values: [4, 5], default: 5 },
 			{ key: 'announceTicks', label: 'Each measure', options: ['accent beat', 'say number'], values: [0, 1], default: 0 },
@@ -74,11 +75,11 @@ return {
 
 	exos: [
 		['Workout', function* () {
-			settings.pauseEveryLegs = 1;
+			settings.repsPerCycle = 1;
 			yield* metronomeRoutine();
 		}],
 		['Workout (alternating legs)', function* () {
-			settings.pauseEveryLegs = 2;
+			settings.repsPerCycle = 2;
 			yield* metronomeRoutine();
 		}],
 		['1 min break', function* () {
