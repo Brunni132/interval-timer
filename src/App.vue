@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Pause, Play, Settings as SettingsIcon, FastForward, Square } from 'lucide-vue-next';
-import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { beep, loadAudio, playMetronome, say } from './audio';
 import { fetchExos, getSavedExos, type ExerciseConfig, type ExerciseList, type TimerSettingOption } from './exos';
 import { makePeriodicTaskPlanner, timeInSeconds } from './util';
@@ -34,6 +34,7 @@ let iterator: Generator<any, void, unknown>
 const timer = makePeriodicTaskPlanner()
 
 const settingsOpen = ref(false)
+const settingsButton = ref<HTMLButtonElement | null>(null)
 const settingsView = ref<InstanceType<typeof Settings> | null>(null)
 let resumeAfterSettings = false
 let hasBackGuard = Boolean(window.history.state?.intervalTimerBackGuard)
@@ -122,6 +123,8 @@ async function closeSettings(codeSaved = false) {
 		isPaused.value = false
 	}
 	resumeAfterSettings = false
+	await nextTick()
+	settingsButton.value?.focus({ preventScroll: true })
 }
 
 function guardBrowserBack() {
@@ -304,14 +307,7 @@ onUnmounted(async () => {
 </script>
 
 <template>
-	<Settings
-		v-if="settingsOpen"
-		ref="settingsView"
-		:timer-settings-options="timerSettingsOptions"
-		@change="refreshScriptSettings"
-		@close="closeSettings"
-	/>
-	<div v-else :class="`min-h-screen flex flex-col items-center justify-center transition-colors duration-500 text-white bg-${bgColor} p-8`">
+	<div :inert="settingsOpen" :class="`min-h-screen flex flex-col items-center justify-center transition-colors duration-500 text-white bg-${bgColor} p-8`">
 		<div class="max-w-md w-full text-center space-y-8 shrink-0">
 			<div class="relative w-full">
 				<h1 class="text-4xl font-bold tracking-tight uppercase opacity-80">
@@ -319,7 +315,9 @@ onUnmounted(async () => {
 				</h1>
 
 				<button
+					ref="settingsButton"
 					type="button"
+					aria-label="Open settings"
 					class="absolute right-0 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 hover:bg-white/10 text-white active:scale-95 transition"
 					@click="openSettings">
 					<SettingsIcon class="h-5 w-5" />
@@ -387,10 +385,61 @@ onUnmounted(async () => {
 			</div> -->
 		</div>
 	</div>
+	<Transition name="settings-overlay">
+		<div
+			v-if="settingsOpen"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="settings-title"
+			class="fixed inset-0 z-50 overflow-hidden bg-zinc-900/50 backdrop-blur-md"
+		>
+			<Settings
+				ref="settingsView"
+				class="settings-sheet"
+				:timer-settings-options="timerSettingsOptions"
+				@change="refreshScriptSettings"
+				@close="closeSettings"
+			/>
+		</div>
+	</Transition>
 </template>
 
 <style>
 body {
 	margin: 0;
+}
+
+.settings-overlay-enter-active,
+.settings-overlay-leave-active {
+	transition: background-color 280ms ease, backdrop-filter 280ms ease;
+}
+
+.settings-overlay-enter-active .settings-sheet,
+.settings-overlay-leave-active .settings-sheet {
+	transition: transform 280ms ease;
+}
+
+.settings-overlay-enter-from,
+.settings-overlay-leave-to {
+	background-color: transparent;
+	backdrop-filter: blur(0);
+}
+
+.settings-overlay-enter-from .settings-sheet,
+.settings-overlay-leave-to .settings-sheet {
+	transform: translateY(100%);
+}
+
+.settings-overlay-leave-active {
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.settings-overlay-enter-active,
+	.settings-overlay-leave-active,
+	.settings-overlay-enter-active .settings-sheet,
+	.settings-overlay-leave-active .settings-sheet {
+		transition: none;
+	}
 }
 </style>
