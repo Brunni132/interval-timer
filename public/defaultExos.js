@@ -82,11 +82,18 @@ return {
 
 	exos: [
 		['Workout', function* () {
-			settings.repsPerCycle = 1;
 			yield* metronomeRoutine();
 		}],
-		['Workout (alternating legs)', function* () {
-			settings.repsPerCycle = 2;
+		['15sec + 5sec', function* () {
+			Object.assign(settings, { repsPerCycle: 1, repLength: 15, timeSignature: 5 });
+			yield* metronomeRoutine();
+		}],
+		['15sec pairs + 5sec', function* () {
+			Object.assign(settings, { repsPerCycle: 2, repLength: 15, timeSignature: 5 });
+			yield* metronomeRoutine();
+		}],
+		['30sec pairs', function* () {
+			Object.assign(settings, { repsPerCycle: 1, repLength: 30, timeSignature: 10 });
 			yield* metronomeRoutine();
 		}],
 		['1 min break', function* () {
@@ -94,6 +101,9 @@ return {
 		}],
 		['1 min 30 break', function* () {
 			yield* sayAndHold('break', { secs: 90, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
+		}],
+		['2 min break', function* () {
+			yield* sayAndHold('break', { secs: 120, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
 		}],
 	]
 };

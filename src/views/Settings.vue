@@ -106,20 +106,21 @@ onMounted(async () => {
 			<span class="w-12 shrink-0 text-right tabular-nums">{{ Math.round(volume * 100) }}%</span>
 		</div>
 
-		<div class="flex min-w-0 flex-col gap-3">
+		<div class="flex min-w-0 flex-col">
 		  <button
 			type="button"
 			:aria-expanded="codeExpanded"
 			aria-controls="exercise-code"
 			class="flex shrink-0 items-center gap-2 rounded-xl bg-zinc-800 px-4 py-3 text-left font-semibold hover:bg-zinc-700"
+			:class="{ 'rounded-b-none': codeExpanded }"
 			@click="codeExpanded = !codeExpanded"
 		  >
 			<ChevronDown class="h-5 w-5 shrink-0" :class="{ '-rotate-90': !codeExpanded }" aria-hidden="true" />
 			Customize exercises code
 		  </button>
-		  <div id="exercise-code" v-show="codeExpanded" class="flex min-w-0 flex-col gap-2">
+		  <div id="exercise-code" v-show="codeExpanded" class="flex min-w-0 flex-col">
 			<div class="relative h-[70dvh] min-h-[320px]">
-				<div class="absolute inset-0 overflow-hidden rounded-xl border border-white/10 bg-zinc-950 shadow-2xl">
+				<div class="absolute inset-0 overflow-hidden rounded-b-xl border border-white/10 bg-zinc-950 shadow-2xl">
 					<codemirror
 					  v-model="exosText"
 					  placeholder="Code goes here..."
