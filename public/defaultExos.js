@@ -25,13 +25,17 @@ function countSets(elapsed, repTime) {
 	};
 }
 
+function updateStatus() {
+	setLine('status', `${settings.repLength}s reps, 1/${settings.timeSignature}, ${pauseDesc()}, ${settings.breakLength}s break`);
+}
+
 function metronomeTick(timeLeft, total) {
 	if (skipping()) return
 
 	const elapsed = total - timeLeft;
 	const { completedSets, remainder, isBreak } = countSets(elapsed, settings.repLength);
 
-	setLine(-1, total - timeLeft)
+	setLine('counter', total - timeLeft)
 	if (isBreak) {
 		setLine(0, `${completedSets} reps, break: ${remainder} sec left`);
 
@@ -49,11 +53,12 @@ function metronomeTick(timeLeft, total) {
 			tick(false);
 		}
 	}
+	updateStatus();
 }
 
 function* metronomeRoutine() {
 	while (true) {
-		yield* sayAndHold('prepare', { secs: () => settings.prepareTime, bg: 'sky-400', label: 'Prepare' });
+		yield* sayAndHold('prepare', { secs: () => settings.prepareTime, bg: 'sky-400', label: 'Prepare', onTick: updateStatus });
 		step();
 		yield* hold({ secs: 1000, bg: 'amber-400', label: 'Work', onTick: metronomeTick });
 		step();
@@ -63,6 +68,9 @@ function* metronomeRoutine() {
 }
 
 const pauseBetweenReps = () => settings.useDifferentPause || settings.timeSignature;
+const pauseDesc = () => settings.repsPerCycle === 1 ? `${pauseBetweenReps()}s pause`
+	: settings.repsPerCycle === 2 ? `${pauseBetweenReps()}s pause per pair`
+	: `no pause`;
 
 return {
 	settings: () => {

@@ -19,6 +19,7 @@ const enum TimerState {
 const state = ref<TimerState>(TimerState.Idle)
 const timeLeftLabel = ref('')
 const additionalInfo = ref([''])
+const statusLine = ref('')
 const bgColor = ref('')
 const stateLabel = ref('')
 const _isPaused = ref(true)
@@ -237,6 +238,7 @@ async function startExercise(generator: Generator<any, void, unknown>) {
 	await resetUi()
 
 	additionalInfo.value = ['seconds remaining']
+	statusLine.value = ''
 	state.value = TimerState.Running
 	iterator = generator
 	if (!await advanceOneSecond()) {
@@ -331,8 +333,12 @@ function skipping() {
 	return isSkipping
 }
 
-function setLine(lineNo: number, text: string) {
-	if (lineNo === -1) {
+function setLine(lineNo: number | 'status' | 'counter', text: string) {
+	if (lineNo === 'status') {
+		statusLine.value = text
+		return
+	}
+	if (lineNo === 'counter') {
 		timeLeftLabel.value = text
 		return
 	}
@@ -409,15 +415,16 @@ onUnmounted(async () => {
 					{{ timeLeftLabel }}
 				</div>
 				<div v-for="line in additionalInfo" class="text-xl font-medium opacity-60">
-					{{ line }}
+					<!-- Non-breaking space keeps empty lines at full line height -->
+					{{ line || ' ' }}
 				</div>
 			</div>
 
-			<div v-if="state === TimerState.Idle || state === TimerState.Finished" class="pt-8 flex w-full flex-col items-stretch gap-4">
+			<div v-if="state === TimerState.Idle || state === TimerState.Finished" class="pt-8 flex w-full flex-col items-center gap-4">
 				<button
 					v-for="exo of exerciseConfig.exos"
 					@click="startExercise(exo[1]())"
-					class="w-full px-6 py-4 bg-white text-black font-bold rounded-full break-words hover:scale-105 active:scale-95 transition-transform shadow-xl uppercase tracking-widest">
+					class="max-w-full px-7 py-3 bg-white text-black font-bold rounded-full break-words hover:scale-105 active:scale-95 transition-transform shadow-xl [font-variant-caps:small-caps] tracking-widest">
 					{{ exo[0] }}
 				</button>
 
@@ -458,6 +465,12 @@ onUnmounted(async () => {
 				</button>
 			</div>
 
+			<div
+				v-if="statusLine && state !== TimerState.Idle && state !== TimerState.Finished"
+				class="text-lg font-medium opacity-60 break-words">
+				{{ statusLine }}
+			</div>
+
 			<!-- <div v-if="state === TimerState.Idle" class="text-white/60 text-sm max-w-xs mx-auto">
 				<p>10s Prepare (Sky Blue)</p>
 				<p>8x [6s Work (Red) + 3s Rest (Green)]</p>
@@ -475,7 +488,6 @@ onUnmounted(async () => {
 		>
 			<Settings
 				ref="settingsView"
-				class="settings-sheet"
 				:timer-settings-options="timerSettingsOptions"
 				@change="refreshScriptSettings"
 				@close="closeSettings"
@@ -494,31 +506,24 @@ body {
 	transition: background-color 280ms ease, backdrop-filter 280ms ease;
 }
 
-.settings-overlay-enter-active .settings-sheet,
-.settings-overlay-leave-active .settings-sheet {
-	transition: transform 280ms ease;
-}
-
 .settings-overlay-enter-from,
 .settings-overlay-leave-to {
 	background-color: transparent;
 	backdrop-filter: blur(0);
 }
 
-.settings-overlay-enter-from .settings-sheet,
-.settings-overlay-leave-to .settings-sheet {
-	transform: translateY(100%);
-}
-
 .settings-overlay-leave-active {
 	pointer-events: none;
 }
 
+/* Hide the settings content as soon as closing starts; only the blur fades out. */
+.settings-overlay-leave-active > * {
+	visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.settings-overlay-enter-active,
-	.settings-overlay-leave-active,
-	.settings-overlay-enter-active .settings-sheet,
-	.settings-overlay-leave-active .settings-sheet {
+	.settings-overlay-leave-active {
 		transition: none;
 	}
 }
