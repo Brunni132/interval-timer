@@ -64,12 +64,10 @@ function applyScriptSettings(source: ExerciseConfig['settings'], initializing = 
 }
 
 function refreshScriptSettings() {
-	const source = exerciseConfig.value.settings
-	if (typeof source !== 'function') return
-
 	try {
-		applyScriptSettings(source)
+		applyScriptSettings(exerciseConfig.value.settings)
 	} catch (error) {
+		timerSettingsOptions.value = [...timerSettingsOptions.value]
 		console.error(error)
 		alert(`Could not refresh exercise settings: ${error}`)
 	}
@@ -80,11 +78,11 @@ async function loadExos() {
 		const savedCode = getSavedExos()
 		const code = savedCode ?? await fetchExos()
 		const run = new Function(
-			'beep', 'say', 'hold', 'step', 'tick', 'skipping', 'setLine', 'settings', 'setSettingIndex',
+			'beep', 'say', 'hold', 'step', 'tick', 'skipping', 'setLine', 'settings',
 			`"use strict";\n${code}`,
 		)
 		const result: ExerciseConfig | ExerciseList = run(
-			beep, say, hold, step, playMetronome, skipping, setLine, userSettings.settings, userSettings.setIndex,
+			beep, say, hold, step, playMetronome, skipping, setLine, userSettings.settings,
 		)
 
 		if (savedCode !== null && Array.isArray(result)) {

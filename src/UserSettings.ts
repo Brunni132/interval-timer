@@ -1,18 +1,21 @@
 import type { TimerSettingOption } from './exos'
 
 export class UserSettings {
-	private readonly saved: Record<string, number | undefined> = Object.create(null)
+	private readonly saved: Record<string, unknown> = Object.create(null)
 	private definitions = new Map<string, TimerSettingOption>()
-	readonly settings = new Proxy<Record<string, unknown>>(Object.create(null), {
-		get: (_, key) => {
-			if (typeof key !== 'string') return undefined
-
-			const definition = this.definitions.get(key)
-			const index = this.getIndex(key)
-			if (!definition || index === undefined) return undefined
-			return definition.values ? definition.values[index] : index
+	readonly settings = new Proxy(this.saved, {
+		get: (saved, key) => {
+			const value = Reflect.get(saved, key)
+			const definition = this.definitions.get(String(key))
+			return definition && !(definition.values ?? definition.options).includes(value)
+				? definition.default
+				: value
 		},
-		set: () => false,
+		set: (saved, key, value) => {
+			Reflect.set(saved, key, value)
+			localStorage.setItem('settings', JSON.stringify(saved))
+			return true
+		},
 	})
 
 	constructor() {
@@ -25,22 +28,6 @@ export class UserSettings {
 
 	applySettings(settings: TimerSettingOption[]) {
 		this.definitions = new Map(settings.map(setting => [setting.key, setting]))
-	}
-
-	getIndex(key: string) {
-		const saved = this.saved[key]
-		if (typeof saved === 'number') return saved
-
-		const definition = this.definitions.get(key)
-		if (!definition) return
-		const { options, default: defaultValue } = definition
-		const index = typeof defaultValue === 'string' ? options.indexOf(defaultValue) : defaultValue
-		if (Number.isInteger(index) && index >= 0 && index < options.length) return index
-	}
-
-	setIndex = (key: string, index: number) => {
-		this.saved[key] = index
-		localStorage.setItem('settings', JSON.stringify(this.saved))
 	}
 }
 

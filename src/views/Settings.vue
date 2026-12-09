@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue';
+import { ref, onMounted } from 'vue';
 import { ChevronDown, ChevronLeft } from 'lucide-vue-next'
 import { Codemirror } from 'vue-codemirror'
 import { javascript } from '@codemirror/lang-javascript'
@@ -13,15 +13,9 @@ const codeExpanded = ref(false)
 const backButton = ref<HTMLButtonElement | null>(null)
 const saveDialog = ref<HTMLDialogElement | null>(null)
 let loadedCode = ''
-const configError = ref<string | null>(null);
 const volume = ref(1)
 
-const props = defineProps<{ timerSettingsOptions: TimerSettingOption[] }>()
-
-const timerSettings = ref<Record<string, number | undefined>>({})
-watch(() => props.timerSettingsOptions, (options) => {
-	timerSettings.value = Object.fromEntries(options.map(({ key }) => [key, userSettings.getIndex(key)]))
-}, { immediate: true })
+defineProps<{ timerSettingsOptions: TimerSettingOption[] }>()
 
 const extensions = [javascript(), oneDark]
 
@@ -89,14 +83,14 @@ onMounted(async () => {
 				<span :id="setting.key + '-label'" class="whitespace-nowrap">{{ setting.label }}</span>
 				<div class="ml-auto flex flex-wrap justify-end gap-1 sm:gap-2">
 					<button
-						v-for="(option, index) in setting.options"
+						v-for="(value, index) in setting.values ?? setting.options"
 						:key="index"
 						type="button"
-						:aria-pressed="timerSettings[setting.key] === index"
-						:class="timerSettings[setting.key] === index ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
+						:aria-pressed="userSettings.settings[setting.key] === value"
+						:class="userSettings.settings[setting.key] === value ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
 						class="min-h-12 min-w-14 rounded-full px-3 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 sm:min-w-20 sm:px-4"
-						@click="userSettings.setIndex(setting.key, index); timerSettings[setting.key] = index; emit('change')"
-					>{{ option }}</button>
+						@click="userSettings.settings[setting.key] = value; emit('change')"
+					>{{ setting.options[index] }}</button>
 				</div>
 			</div>
 		<div class="flex shrink-0">
@@ -134,15 +128,10 @@ onMounted(async () => {
 					  :indent-with-tab="true"
 					  :tab-size="2"
 					  :extensions="extensions"
-					  @change="configError = null"
 					/>
 				</div>
 			</div>
 
-			<div v-if="configError" class="flex shrink-0 items-center gap-2 text-xs font-medium text-red-400">
-			<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-			{{ configError }}
-			</div>
 		  </div>
 		</div>
 		<div class="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1">
@@ -174,11 +163,6 @@ onMounted(async () => {
 		</div>
 	  </dialog>
 
-	  <!-- <div class="bg-white/5 rounded-xl p-6 text-sm text-white/40 space-y-2">
-		<h3 class="text-white/60 font-bold uppercase tracking-wider text-xs">Configuration Guide</h3>
-		<p><code class="text-sky-400">volume</code>: Number between 0.0 and 1.0. Controls all audio output.</p>
-		<p><code class="text-purple-400">prepareDuration</code>: Number of seconds for the initial preparation phase.</p>
-	  </div> -->
 	</div>
   </div>
 </template>

@@ -3,7 +3,7 @@ export interface TimerSettingOption {
 	label: string
 	options: string[]
 	values?: unknown[]
-	default: number | string
+	default: unknown
 }
 
 export type ExerciseList = [string, () => Generator<number, void, unknown>][]
