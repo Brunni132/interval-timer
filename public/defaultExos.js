@@ -66,12 +66,14 @@ const pauseBetweenReps = () => settings.useDifferentPause || settings.timeSignat
 
 return {
 	settings: () => {
-		const repLengths = settings.timeSignature === 4 ? [8, 12, 16, 20, 32] : [5, 10, 15, 20, 30];
+		const repLengths = settings.timeSignature === 4 ? [8, 12, 16, 20, 28]
+			: settings.timeSignature === 5 ? [10, 15, 20, 30, 45]
+			: [20, 30, 40, 50, 60];
 		return [
-			{ key: 'repLength', label: 'Rep length', options: repLengths.map(seconds => seconds + 's'), values: repLengths, default: repLengths[2] },
+			{ key: 'repLength', label: 'Rep length', options: repLengths.map(seconds => seconds + 's'), values: repLengths, default: repLengths[1] },
+			{ key: 'timeSignature', label: 'Accent pattern', options: ['4s', '5s', '10s'], values: [4, 5, 10], default: 5 },
 			{ key: 'repsPerCycle', label: 'Add pause', options: ['never', 'each rep', 'each 2 reps'], values: [10000000, 1, 2], default: 1 },
 			{ key: 'useDifferentPause', label: '...of', options: ['pattern', '3s', '4s', '5s'], values: [0, 3, 4, 5], default: 0 },
-			{ key: 'timeSignature', label: 'Accent pattern', options: ['each 4s', 'each 5s'], values: [4, 5], default: 5 },
 			{ key: 'announceTicks', label: 'Each measure', options: ['accent beat', 'say number'], values: [0, 1], default: 0 },
 			{ key: 'breakLength', label: 'Preferred break time', options: ['1 min', '1 min 30', '2 min'], values: [60, 90, 120], default: 90 },
 			{ key: 'prepareTime', label: 'Preparation time', options: ['none', '3s', '5s', '10s'], values: [0, 3, 5, 10], default: 5 },

@@ -58,8 +58,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex h-full flex-col overflow-y-auto overscroll-contain text-white">
-	<div class="mx-auto my-auto flex h-full min-h-min max-h-[48rem] w-full max-w-2xl shrink-0 flex-col gap-8 p-4 sm:p-8">
+  <div class="h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y text-white">
+	<div class="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-8 p-4 sm:p-8">
 	  <div class="flex shrink-0 items-center gap-3 sm:gap-5">
 		<button
 			ref="backButton"
@@ -69,19 +69,19 @@ onMounted(async () => {
 			<ChevronLeft class="h-5 w-5" aria-hidden="true" />
 			Back
 		</button>
-		<h1 id="settings-title" class="text-3xl font-bold tracking-tight uppercase opacity-80 sm:text-4xl">Settings</h1>
+		<h1 id="settings-title" class="min-w-0 break-words text-3xl font-bold tracking-tight uppercase opacity-80 sm:text-4xl">Settings</h1>
 	  </div>
 
-	  <div class="flex flex-1 flex-col gap-4 text-left">
+	  <div class="flex min-w-0 flex-col gap-4 text-left">
 			<div
 				v-for="setting in timerSettingsOptions"
 				:key="setting.key"
 				role="group"
 				:aria-labelledby="setting.key + '-label'"
-				class="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1"
+				class="flex min-h-14 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1"
 			>
-				<span :id="setting.key + '-label'" class="whitespace-nowrap">{{ setting.label }}</span>
-				<div class="ml-auto flex flex-wrap justify-end gap-1 sm:gap-2">
+				<span :id="setting.key + '-label'" class="min-w-0 break-words">{{ setting.label }}</span>
+				<div class="ml-auto flex min-w-0 max-w-full flex-wrap justify-end gap-1 sm:gap-2">
 					<button
 						v-for="(value, index) in setting.values ?? setting.options"
 						:key="index"
@@ -93,7 +93,7 @@ onMounted(async () => {
 					>{{ setting.options[index] }}</button>
 				</div>
 			</div>
-		<div class="flex shrink-0">
+		<div class="flex min-w-0 items-center">
 			<span>Volume</span>
 			<input
 				type="range"
@@ -101,12 +101,12 @@ onMounted(async () => {
 				min="0"
 				max="1.5"
 				step="0.05"
-				class="mx-4 w-full accent-blue-600"
+				class="mx-4 min-w-0 flex-1 accent-blue-600"
 				@change="updateVolume(volume); say('work')" />
-			<span>{{ Math.round(volume * 100) }}%</span>
+			<span class="w-12 shrink-0 text-right tabular-nums">{{ Math.round(volume * 100) }}%</span>
 		</div>
 
-		<div class="flex min-h-40 flex-1 flex-col gap-3">
+		<div class="flex min-w-0 flex-col gap-3">
 		  <button
 			type="button"
 			:aria-expanded="codeExpanded"
@@ -117,8 +117,8 @@ onMounted(async () => {
 			<ChevronDown class="h-5 w-5 shrink-0" :class="{ '-rotate-90': !codeExpanded }" aria-hidden="true" />
 			Customize exercises code
 		  </button>
-		  <div id="exercise-code" v-show="codeExpanded" class="flex min-h-0 flex-1 flex-col gap-2">
-			<div class="relative min-h-0 flex-1 min-h-[320px]">
+		  <div id="exercise-code" v-show="codeExpanded" class="flex min-w-0 flex-col gap-2">
+			<div class="relative h-[70dvh] min-h-[320px]">
 				<div class="absolute inset-0 overflow-hidden rounded-xl border border-white/10 bg-zinc-950 shadow-2xl">
 					<codemirror
 					  v-model="exosText"
@@ -134,8 +134,8 @@ onMounted(async () => {
 
 		  </div>
 		</div>
-		<div class="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1">
-			<span>Clear all saved data and start fresh</span>
+		<div class="flex min-h-14 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1">
+			<span class="min-w-0 break-words">Clear all saved data and start fresh</span>
 			<button
 				type="button"
 				class="ml-auto min-h-12 rounded-full bg-red-700 px-4 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 hover:bg-red-600 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400"

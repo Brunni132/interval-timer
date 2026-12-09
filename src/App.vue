@@ -332,10 +332,12 @@ onUnmounted(async () => {
 </script>
 
 <template>
-	<div :inert="settingsOpen" :class="`min-h-screen flex flex-col items-center justify-center transition-colors duration-500 text-white bg-${bgColor} p-8`">
-		<div class="max-w-md w-full text-center space-y-8 shrink-0">
-			<div class="relative w-full">
-				<h1 class="text-4xl font-bold tracking-tight uppercase opacity-80">
+	<div :inert="settingsOpen" :class="`min-h-dvh w-full overflow-x-hidden flex flex-col items-center justify-center transition-colors duration-500 text-white bg-${bgColor} px-4 py-8 sm:p-8`">
+		<div class="max-w-md w-full min-w-0 text-center space-y-8 shrink-0">
+			<div class="flex w-full items-center gap-3">
+				<!-- Spacer balancing the settings button so the title stays centered -->
+				<div class="h-10 w-10 shrink-0" aria-hidden="true"></div>
+				<h1 class="min-w-0 flex-1 break-words text-3xl font-bold tracking-tight uppercase opacity-80 sm:text-4xl">
 					{{ stateLabel }}
 				</h1>
 
@@ -343,14 +345,14 @@ onUnmounted(async () => {
 					ref="settingsButton"
 					type="button"
 					aria-label="Open settings"
-					class="absolute right-0 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 hover:bg-white/10 text-white active:scale-95 transition"
+					class="shrink-0 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 hover:bg-white/10 text-white active:scale-95 transition"
 					@click="openSettings">
 					<SettingsIcon class="h-5 w-5" />
 				</button>
 			</div>
 
 			<div class="relative" v-if="state !== TimerState.Idle && state !== TimerState.Finished">
-				<div class="text-[12rem] font-black leading-none tabular-nums drop-shadow-2xl">
+				<div class="text-[min(12rem,40vw)] font-black leading-none tabular-nums drop-shadow-2xl">
 					{{ timeLeftLabel }}
 				</div>
 				<div v-for="line in additionalInfo" class="text-xl font-medium opacity-60">
@@ -358,11 +360,11 @@ onUnmounted(async () => {
 				</div>
 			</div>
 
-			<div v-if="state === TimerState.Idle || state === TimerState.Finished" class="pt-8 flex flex-col items-center gap-4">
+			<div v-if="state === TimerState.Idle || state === TimerState.Finished" class="pt-8 flex w-full flex-col items-stretch gap-4">
 				<button
 					v-for="exo of exerciseConfig.exos"
 					@click="startExercise(exo[1]())"
-					class="px-8 py-4 bg-white text-black font-bold rounded-full hover:scale-105 active:scale-95 transition-transform shadow-xl uppercase tracking-widest">
+					class="w-full px-6 py-4 bg-white text-black font-bold rounded-full break-words hover:scale-105 active:scale-95 transition-transform shadow-xl uppercase tracking-widest">
 					{{ exo[0] }}
 				</button>
 
