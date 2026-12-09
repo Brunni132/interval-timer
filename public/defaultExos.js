@@ -5,9 +5,9 @@ function announceLast(seconds) {
 	};
 }
 
-function* sayAndHold(soundName, seconds, bgCol, label, onTick) {
+function* sayAndHold(soundName, options) {
 	say(soundName)
-	yield* hold(seconds, bgCol, label, onTick)
+	yield* hold(options)
 }
 
 function countSets(elapsed, repTime) {
@@ -53,11 +53,11 @@ function metronomeTick(timeLeft, total) {
 
 function* metronomeRoutine() {
 	while (true) {
-		yield* sayAndHold('prepare', settings.prepareTime, 'sky-400', `Prepare`);
+		yield* sayAndHold('prepare', { secs: () => settings.prepareTime, bg: 'sky-400', label: 'Prepare' });
 		step();
-		yield* hold(1000, 'amber-400', 'Work', metronomeTick);
+		yield* hold({ secs: 1000, bg: 'amber-400', label: 'Work', onTick: metronomeTick });
 		step();
-		yield* sayAndHold('break', settings.breakLength, 'purple-600', 'Break', announceLast(5));
+		yield* sayAndHold('break', { secs: () => settings.breakLength, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
 		step();
 	}
 }
@@ -88,10 +88,10 @@ return {
 			yield* metronomeRoutine();
 		}],
 		['1 min break', function* () {
-			yield* sayAndHold('break', 60, 'purple-600', 'Break', announceLast(5));
+			yield* sayAndHold('break', { secs: 60, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
 		}],
 		['1 min 30 break', function* () {
-			yield* sayAndHold('break', 90, 'purple-600', 'Break', announceLast(5));
+			yield* sayAndHold('break', { secs: 90, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
 		}],
 	]
 };

@@ -253,19 +253,26 @@ async function skipStep() {
 	}
 }
 
-function *hold(seconds: number, bgCol: string, label: string, onTick?: (timeLeft: number, total: number) => void) {
+interface HoldOptions {
+	secs: number | (() => number)
+	bg: string
+	label: string
+	onTick?: (timeLeft: number, total: number) => void
+}
+
+function *hold({ secs, bg, label, onTick }: HoldOptions) {
+	const duration = typeof secs === 'function' ? secs : () => secs
 	let elapsed = 0
-	bgColor.value = bgCol
+	bgColor.value = bg
 	stateLabel.value = label
-	timeLeftLabel.value = String(seconds - elapsed)
+	timeLeftLabel.value = String(duration() - elapsed)
 
-	while (elapsed < seconds) {
-		if (onTick) onTick(seconds - elapsed, seconds)
-
+	while (elapsed < duration()) {
+		if (onTick) onTick(duration() - elapsed, duration())
 		yield
 
 		elapsed += 1
-		timeLeftLabel.value = String(seconds - elapsed)
+		timeLeftLabel.value = String(duration() - elapsed)
 	}
 }
 
