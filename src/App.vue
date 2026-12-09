@@ -254,18 +254,18 @@ async function skipStep() {
 }
 
 function *hold(seconds: number, bgCol: string, label: string, onTick?: (timeLeft: number, total: number) => void) {
-	let left = seconds
+	let elapsed = 0
 	bgColor.value = bgCol
 	stateLabel.value = label
-	timeLeftLabel.value = String(left)
+	timeLeftLabel.value = String(seconds - elapsed)
 
-	while (left > 0) {
-		if (onTick) onTick(left, seconds)
+	while (elapsed < seconds) {
+		if (onTick) onTick(seconds - elapsed, seconds)
 
 		yield
 
-		left -= 1
-		timeLeftLabel.value = String(left)
+		elapsed += 1
+		timeLeftLabel.value = String(seconds - elapsed)
 	}
 }
 
