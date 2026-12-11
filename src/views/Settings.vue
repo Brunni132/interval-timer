@@ -90,7 +90,7 @@ onMounted(async () => {
 						:aria-pressed="userSettings.settings[setting.key] === value"
 						:class="userSettings.settings[setting.key] === value ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
 						class="min-h-12 min-w-14 rounded-full px-3 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 sm:min-w-20 sm:px-4"
-						@click="userSettings.settings[setting.key] = value; emit('change')"
+						@click="userSettings.setSettings({ [setting.key]: value }, true); emit('change')"
 					>{{ setting.options[index] }}</button>
 				</div>
 			</div>

@@ -74,9 +74,13 @@ function* metronomeRoutine() {
 		step();
 		yield* hold({ secs: 1000, bg: 'amber-400', label: 'Work', onTick: metronomeTick });
 		step();
-		yield* sayAndHold('break', { secs: () => settings.breakLength, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
+		yield* breakRoutine();
 		step();
 	}
+}
+
+function* breakRoutine() {
+	yield* sayAndHold('break', { secs: () => settings.breakLength, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
 }
 
 const pauseBetweenReps = () => settings.useDifferentPause || settings.timeSignature;
@@ -105,25 +109,28 @@ return {
 			yield* metronomeRoutine();
 		}],
 		['15sec + 5sec', function* () {
-			Object.assign(settings, { repsPerCycle: 1, repLength: 15, timeSignature: 5 });
+			setSettings({ repsPerCycle: 1, repLength: 15, timeSignature: 5 });
 			yield* metronomeRoutine();
 		}],
 		['15sec pairs + 5sec', function* () {
-			Object.assign(settings, { repsPerCycle: 2, repLength: 15, timeSignature: 5 });
+			setSettings({ repsPerCycle: 2, repLength: 15, timeSignature: 5 });
 			yield* metronomeRoutine();
 		}],
 		['30sec pairs', function* () {
-			Object.assign(settings, { repsPerCycle: 1, repLength: 30, timeSignature: 10 });
+			setSettings({ repsPerCycle: 1, repLength: 30, timeSignature: 10 });
 			yield* metronomeRoutine();
 		}],
 		['1 min break', function* () {
-			yield* sayAndHold('break', { secs: 60, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
+			setSettings({ breakLength: 60 });
+			yield* breakRoutine();
 		}],
 		['1 min 30 break', function* () {
-			yield* sayAndHold('break', { secs: 90, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
+			setSettings({ breakLength: 90 });
+			yield* breakRoutine();
 		}],
 		['2 min break', function* () {
-			yield* sayAndHold('break', { secs: 120, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
+			setSettings({ breakLength: 120 });
+			yield* breakRoutine();
 		}],
 	],
 };

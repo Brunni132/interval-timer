@@ -20,14 +20,6 @@ const _isPaused = ref(true)
 let nextExpectedTick = 0
 let isSkipping = false
 
-type ExitCallback = () => void
-// Registered via onExit() while an exercise runs: called when that exercise ends.
-let exerciseExitCallbacks: ExitCallback[] = []
-// Registered via onExit() while the script itself loads: called when the script is replaced or the page unloads.
-let scriptExitCallbacks: ExitCallback[] = []
-// Collects the script-level callbacks of a script being loaded, until it is known to be valid.
-let loadingScriptExitCallbacks: ExitCallback[] | null = null
-
 const exerciseConfig = shallowRef<ExerciseConfig>({ settings: [], exos: [] })
 const timerSettingsOptions = shallowRef<TimerSettingOption[]>([])
 let iterator: Generator<any, void, unknown>
@@ -78,12 +70,13 @@ async function loadExos() {
 		const savedCode = getSavedExos()
 		const code = savedCode ?? await fetchExos()
 		const run = new Function(
-			'beep', 'say', 'hold', 'step', 'tick', 'skipping', 'setLine', 'settings', 'onExit',
+			'beep', 'say', 'hold', 'step', 'tick', 'skipping', 'setLine', 'settings', 'setSettings',
 			`"use strict";\n${code}`,
 		)
-		loadingScriptExitCallbacks = []
+		// A new script instance starts without the previous one's temporary settings.
+		userSettings.clearTemporarySettings()
 		const result: ExerciseConfig | ExerciseList = run(
-			beep, say, hold, step, playMetronome, skipping, setLine, userSettings.settings, onExit,
+			beep, say, hold, step, playMetronome, skipping, setLine, userSettings.settings, setSettings,
 		)
 
 		if (savedCode !== null && Array.isArray(result)) {
@@ -97,19 +90,10 @@ async function loadExos() {
 			throw new Error('Exercise code must return a settings definition and an exos array.')
 		}
 		applyScriptSettings(result.settings, true)
-
-		// The new script replaces the previous one: end its exercise and let it clean up.
-		const newScriptExitCallbacks = loadingScriptExitCallbacks
-		loadingScriptExitCallbacks = null
-		await resetUi()
-		runExitCallbacks(scriptExitCallbacks)
-		scriptExitCallbacks = newScriptExitCallbacks
-
 		exerciseConfig.value = result
 		return true
 	}
 	catch (e: unknown) {
-		loadingScriptExitCallbacks = null
 		console.error(e)
 		alert(`The code cannot be compiled ${e}`)
 		return false
@@ -241,7 +225,8 @@ async function startExercise(generator: Generator<any, void, unknown>) {
 }
 
 async function resetUi() {
-	runExitCallbacks(exerciseExitCallbacks)
+	// Temporary settings (setSettings without persist) only last for one exercise run.
+	userSettings.clearTemporarySettings()
 	isRunning.value = false
 	bgColor.value = 'emerald-900'
 	stateLabel.value = 'Interval Timer'
@@ -285,36 +270,12 @@ function *hold({ secs, bg, label, onTick }: HoldOptions) {
 	}
 }
 
-/**
- * Script API: registers a callback called when the script is closed.
- * - Called inside an exercise: runs when that exercise finishes, is stopped or fails,
- *   when the script is reloaded, or when the page is closed/reloaded.
- * - Called at the top level of the script: runs when the script is reloaded
- *   or when the page is closed/reloaded.
- */
-function onExit(callback: ExitCallback) {
-	if (typeof callback !== 'function') {
-		throw new TypeError('onExit expects a function.')
+/** Script API: assigns several settings; with `persist`, they are also saved for later sessions. */
+function setSettings(values: Record<string, unknown>, persist = false) {
+	if (typeof values !== 'object' || values === null) {
+		throw new TypeError('setSettings expects an object, e.g. setSettings({ repLength: 15 }).')
 	}
-	if (loadingScriptExitCallbacks) loadingScriptExitCallbacks.push(callback)
-	else if (isRunning.value) exerciseExitCallbacks.push(callback)
-	else scriptExitCallbacks.push(callback)
-}
-
-function runExitCallbacks(callbacks: ExitCallback[]) {
-	// Empty the list first so that each callback runs only once, even if one of them throws.
-	for (const callback of callbacks.splice(0)) {
-		try {
-			callback()
-		} catch (error) {
-			console.error('Error in onExit callback', error)
-		}
-	}
-}
-
-function onPageHide() {
-	runExitCallbacks(exerciseExitCallbacks)
-	runExitCallbacks(scriptExitCallbacks)
+	userSettings.setSettings(values, Boolean(persist))
 }
 
 function skipping() {
@@ -355,7 +316,6 @@ function onKeyDown(e: KeyboardEvent) {
 
 onMounted(async () => {
 	window.addEventListener('popstate', onBrowserBack)
-	window.addEventListener('pagehide', onPageHide)
 	await resetUi()
 	if (!await loadExos()) openSettings()
 	await loadAudio()
@@ -365,7 +325,6 @@ onMounted(async () => {
 
 onUnmounted(async () => {
 	window.removeEventListener('popstate', onBrowserBack)
-	window.removeEventListener('pagehide', onPageHide)
 	window.removeEventListener('keydown', onKeyDown)
 	isPaused.value = true
 });

@@ -2,19 +2,24 @@ import type { TimerSettingOption } from './exos'
 
 export class UserSettings {
 	private readonly saved: Record<string, unknown> = Object.create(null)
+	// Non-persisted values set by the current script instance; they take precedence over saved ones.
+	private overrides: Record<string, unknown> = Object.create(null)
 	private definitions = new Map<string, TimerSettingOption>()
-	readonly settings = new Proxy(this.saved, {
+
+	/** Read-only view of the settings, as exposed to the script. */
+	readonly settings: Readonly<Record<string, any>> = new Proxy(this.saved, {
 		get: (saved, key) => {
-			const value = Reflect.get(saved, key)
+			const value = Object.hasOwn(this.overrides, key) ? this.overrides[key as string] : Reflect.get(saved, key)
 			const definition = this.definitions.get(String(key))
 			return definition && !(definition.values ?? definition.options).includes(value)
 				? definition.default
 				: value
 		},
-		set: (saved, key, value) => {
-			Reflect.set(saved, key, value)
-			localStorage.setItem('settings', JSON.stringify(saved))
-			return true
+		set: () => {
+			throw new TypeError('settings is read-only. Use setSettings({ key: value }, persist) instead.')
+		},
+		deleteProperty: () => {
+			throw new TypeError('settings is read-only. Use setSettings({ key: value }, persist) instead.')
 		},
 	})
 
@@ -24,6 +29,25 @@ export class UserSettings {
 		} catch {
 			// Start with empty settings if the stored JSON is malformed.
 		}
+	}
+
+	/**
+	 * Assigns several settings at once.
+	 * With `persist`, they are saved (and replace any temporary value for the same keys);
+	 * otherwise they only apply until the script is reloaded.
+	 */
+	setSettings(values: Record<string, unknown>, persist = false) {
+		if (persist) {
+			for (const key of Object.keys(values)) delete this.overrides[key]
+			Object.assign(this.saved, values)
+			localStorage.setItem('settings', JSON.stringify(this.saved))
+		} else {
+			Object.assign(this.overrides, values)
+		}
+	}
+
+	clearTemporarySettings() {
+		this.overrides = Object.create(null)
 	}
 
 	applySettings(settings: TimerSettingOption[]) {
