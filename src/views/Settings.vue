@@ -43,6 +43,17 @@ function finishEditing(save: boolean) {
 	emit('close', save)
 }
 
+function optionClass(key: string, value: unknown) {
+	if (userSettings.settings[key] !== value) return 'bg-zinc-700 hover:bg-zinc-600'
+	return userSettings.isTemporary(key) ? 'bg-red-700' : 'bg-blue-700'
+}
+
+function selectOption(key: string, value: unknown) {
+	// A setting changed temporarily by the running exercise stays temporary.
+	userSettings.setSettings({ [key]: value }, !userSettings.isTemporary(key))
+	emit('change')
+}
+
 function clearData() {
 	if (!window.confirm('Clear all saved data for this site, including exercise code and preferences, and reload the page?')) return
 
@@ -88,9 +99,10 @@ onMounted(async () => {
 						:key="index"
 						type="button"
 						:aria-pressed="userSettings.settings[setting.key] === value"
-						:class="userSettings.settings[setting.key] === value ? 'bg-blue-700' : 'bg-zinc-700 hover:bg-zinc-600'"
+						:class="optionClass(setting.key, value)"
 						class="min-h-12 min-w-14 rounded-full px-3 text-base font-bold text-white shadow-xl transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 sm:min-w-20 sm:px-4"
-						@click="userSettings.setSettings({ [setting.key]: value }, true); emit('change')"
+						:title="userSettings.isTemporary(setting.key) ? 'Changed for this exercise only' : undefined"
+						@click="selectOption(setting.key, value)"
 					>{{ setting.options[index] }}</button>
 				</div>
 			</div>

@@ -46,6 +46,11 @@ export class UserSettings {
 		}
 	}
 
+	/** Whether the setting currently has a temporary (non-persisted) value. */
+	isTemporary(key: string) {
+		return Object.hasOwn(this.overrides, key)
+	}
+
 	clearTemporarySettings() {
 		this.overrides = Object.create(null)
 	}
