@@ -6,8 +6,14 @@ function announceLast(seconds) {
 }
 
 function* sayAndHold(soundName, options) {
-	say(soundName)
-	yield* hold(options)
+	say(soundName);
+	yield* hold(options);
+}
+
+function formatTime(s) {
+	const m = Math.floor(s / 60);
+	const r = s % 60;
+	return m ? `${m}m${r ? String(r).padStart(2, '0') : ''}` : `${r}s`;
 }
 
 function countSets(elapsed, repTime) {
@@ -26,18 +32,24 @@ function countSets(elapsed, repTime) {
 }
 
 function updateStatus() {
-	setLine('status', `${settings.repLength}s reps, 1/${settings.timeSignature}, ${pauseDesc()}, ${settings.breakLength}s break`);
+	setLine('status', `${settings.repLength}s reps, 1/${settings.timeSignature}, ${pauseDesc()}, ${formatTime(settings.breakLength)} break`);
 }
 
+let lastSets = 0;
+
 function metronomeTick(timeLeft, total) {
-	if (skipping()) return
+	if (skipping()) {
+		setLine(0, `${lastSets} completed reps`);
+		return;
+	}
 
 	const elapsed = total - timeLeft;
 	const { completedSets, remainder, isBreak } = countSets(elapsed, settings.repLength);
+	lastSets = completedSets;
 
-	setLine('counter', total - timeLeft)
+	setLine('counter', total - timeLeft);
 	if (isBreak) {
-		setLine(0, `${completedSets} reps, break: ${remainder} sec left`);
+		setLine(0, `${completedSets} completed reps, break: ${remainder}s left`);
 
 		if (remainder === pauseBetweenReps()) {
 			settings.announceTicks ? say('break') : tick(true, true);
@@ -45,7 +57,7 @@ function metronomeTick(timeLeft, total) {
 			tick(false);
 		}
 	} else {
-		setLine(0, `${completedSets} reps, ${remainder} sec left`);
+		setLine(0, `${completedSets} completed reps, ${remainder}s left`);
 
 		if (remainder % settings.timeSignature === 0) {
 			settings.announceTicks ? say(Math.floor(remainder / settings.timeSignature).toString()) : tick(true);
@@ -113,5 +125,5 @@ return {
 		['2 min break', function* () {
 			yield* sayAndHold('break', { secs: 120, bg: 'purple-600', label: 'Break', onTick: announceLast(5) });
 		}],
-	]
+	],
 };

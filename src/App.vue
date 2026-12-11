@@ -9,14 +9,7 @@ import Settings from './views/Settings.vue';
 import { acquireWakeLock, releaseWakeLock } from './wakelock';
 
 
-// Timer states
-const enum TimerState {
-	Idle,
-	Running,
-	Finished,
-}
-
-const state = ref<TimerState>(TimerState.Idle)
+const isRunning = ref(false)
 const timeLeftLabel = ref('')
 const additionalInfo = ref([''])
 const statusLine = ref('')
@@ -24,9 +17,7 @@ const bgColor = ref('')
 const stateLabel = ref('')
 const _isPaused = ref(true)
 
-let timeLeft = 0
 let nextExpectedTick = 0
-let stepCounter = 0
 let isSkipping = false
 
 type ExitCallback = () => void
@@ -137,8 +128,7 @@ const isPaused = computed({
 			await releaseWakeLock()
 		}
 		else {
-			nextExpectedTick = timeInSeconds() + 1
-			timer.planAsyncEvery(1, timerFunction, false)
+			startTicking()
 			await acquireWakeLock()
 		}
 	}
@@ -146,7 +136,7 @@ const isPaused = computed({
 
 function openSettings() {
 	guardBrowserBack()
-	resumeAfterSettings = state.value === TimerState.Running && !isPaused.value
+	resumeAfterSettings = isRunning.value && !isPaused.value
 	isPaused.value = true
 	refreshScriptSettings()
 	settingsOpen.value = true
@@ -156,7 +146,7 @@ async function closeSettings(codeSaved = false) {
 	if (codeSaved && !await loadExos()) return
 
 	settingsOpen.value = false
-	if (resumeAfterSettings && state.value === TimerState.Running) {
+	if (resumeAfterSettings && isRunning.value) {
 		isPaused.value = false
 	}
 	resumeAfterSettings = false
@@ -180,7 +170,7 @@ function onBrowserBack(event: PopStateEvent) {
 	if (settingsOpen.value) {
 		window.history.forward()
 		settingsView.value?.goBack()
-	} else if (state.value === TimerState.Running) {
+	} else if (isRunning.value) {
 		const wasPlaying = !isPaused.value
 		isPaused.value = true
 		if (window.confirm('Stop this exercise and return to the exercise list?')) {
@@ -196,7 +186,6 @@ function onBrowserBack(event: PopStateEvent) {
 }
 
 function step() {
-	stepCounter += 1
 	isSkipping = false
 }
 
@@ -215,6 +204,11 @@ async function advanceOneSecond() {
 		alert(`An error occurred while running the program ${e}`)
 		return true
 	}
+}
+
+function startTicking() {
+	nextExpectedTick = timeInSeconds() + 1
+	timer.planAsyncEvery(1, timerFunction, false)
 }
 
 async function timerFunction() {
@@ -239,7 +233,7 @@ async function startExercise(generator: Generator<any, void, unknown>) {
 
 	additionalInfo.value = ['seconds remaining']
 	statusLine.value = ''
-	state.value = TimerState.Running
+	isRunning.value = true
 	iterator = generator
 	if (!await advanceOneSecond()) {
 		isPaused.value = false
@@ -248,30 +242,24 @@ async function startExercise(generator: Generator<any, void, unknown>) {
 
 async function resetUi() {
 	runExitCallbacks(exerciseExitCallbacks)
-	state.value = TimerState.Idle
+	isRunning.value = false
 	bgColor.value = 'emerald-900'
 	stateLabel.value = 'Interval Timer'
-	timeLeft = 0
 	timeLeftLabel.value = '0'
 	isPaused.value = true
 }
 
 async function skipStep() {
 	isSkipping = true
-	// setMute(true)
 	while (isSkipping) {
 		if (await advanceOneSecond()) {
 			isSkipping = false
 			return
 		}
 	}
-	// setMute(false)
 
 	// Advance last second
-	if (!isPaused.value) {
-		nextExpectedTick = timeInSeconds() + 1
-		timer.planAsyncEvery(1, timerFunction, false)
-	}
+	if (!isPaused.value) startTicking()
 }
 
 interface HoldOptions {
@@ -309,7 +297,7 @@ function onExit(callback: ExitCallback) {
 		throw new TypeError('onExit expects a function.')
 	}
 	if (loadingScriptExitCallbacks) loadingScriptExitCallbacks.push(callback)
-	else if (state.value === TimerState.Running) exerciseExitCallbacks.push(callback)
+	else if (isRunning.value) exerciseExitCallbacks.push(callback)
 	else scriptExitCallbacks.push(callback)
 }
 
@@ -351,23 +339,16 @@ function setLine(lineNo: number | 'status' | 'counter', text: string) {
 function onKeyDown(e: KeyboardEvent) {
 	if (settingsOpen.value) return
 
-	if (e.code === 'Space' || e.code == 'KeyP') {
+	if (e.code === 'Space' || e.code === 'KeyP') {
 		e.preventDefault()
-
-		if (state.value !== TimerState.Idle && state.value !== TimerState.Finished) {
-			isPaused.value = !isPaused.value
-		}
+		if (isRunning.value) isPaused.value = !isPaused.value
 	}
 	else if (e.code === 'KeyN') {
 		e.preventDefault()
-
-		if (state.value !== TimerState.Idle && state.value !== TimerState.Finished) {
-			skipStep()
-		}
+		if (isRunning.value) skipStep()
 	}
 	else if (e.code === 'KeyS') {
 		e.preventDefault()
-
 		resetUi()
 	}
 }
@@ -410,7 +391,7 @@ onUnmounted(async () => {
 				</button>
 			</div>
 
-			<div class="relative" v-if="state !== TimerState.Idle && state !== TimerState.Finished">
+			<div v-if="isRunning">
 				<div class="text-[min(12rem,40vw)] font-black leading-none tabular-nums drop-shadow-2xl">
 					{{ timeLeftLabel }}
 				</div>
@@ -420,19 +401,13 @@ onUnmounted(async () => {
 				</div>
 			</div>
 
-			<div v-if="state === TimerState.Idle || state === TimerState.Finished" class="pt-8 flex w-full flex-col items-center gap-4">
+			<div v-if="!isRunning" class="pt-8 flex w-full flex-col items-center gap-4">
 				<button
 					v-for="exo of exerciseConfig.exos"
 					@click="startExercise(exo[1]())"
 					class="max-w-full px-7 py-3 bg-white text-black font-bold rounded-full break-words hover:scale-105 active:scale-95 transition-transform shadow-xl [font-variant-caps:small-caps] tracking-widest">
 					{{ exo[0] }}
 				</button>
-
-				<!-- <button
-					@click="settingsOpen = true"
-					class="px-8 py-4 bg-white text-black font-bold rounded-full hover:scale-105 active:scale-95 transition-transform shadow-xl uppercase tracking-widest">
-					Customize…
-				</button> -->
 			</div>
 
 			<div v-else class="pt-8 flex justify-center gap-4">
@@ -466,16 +441,10 @@ onUnmounted(async () => {
 			</div>
 
 			<div
-				v-if="statusLine && state !== TimerState.Idle && state !== TimerState.Finished"
+				v-if="isRunning && statusLine"
 				class="text-lg font-medium opacity-60 break-words">
 				{{ statusLine }}
 			</div>
-
-			<!-- <div v-if="state === TimerState.Idle" class="text-white/60 text-sm max-w-xs mx-auto">
-				<p>10s Prepare (Sky Blue)</p>
-				<p>8x [6s Work (Red) + 3s Rest (Green)]</p>
-				<p>2m Break (Purple)</p>
-			</div> -->
 		</div>
 	</div>
 	<Transition name="settings-overlay">

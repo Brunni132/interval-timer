@@ -24,9 +24,10 @@ const emit = defineEmits<{
 	(e: 'close', codeSaved?: boolean): void
 }>()
 
+const normalizeNewlines = (code: string) => code.replace(/\r\n?/g, '\n')
+
 function goBack() {
-	const savedCode = getSavedExos() ?? loadedCode
-	if (exosText.value === savedCode.replace(/\r\n?/g, '\n')) {
+	if (exosText.value === normalizeNewlines(getSavedExos() ?? loadedCode)) {
 		emit('close')
 		return
 	}
@@ -53,14 +54,14 @@ onMounted(async () => {
   backButton.value?.focus({ preventScroll: true })
   volume.value = getVolume()
   loadedCode = await fetchExos()
-  exosText.value = loadedCode.replace(/\r\n?/g, '\n')
+  exosText.value = normalizeNewlines(loadedCode)
 })
 </script>
 
 <template>
   <div class="h-full w-full overflow-x-hidden overflow-y-auto overscroll-contain touch-pan-y text-white">
 	<div class="mx-auto flex w-full min-w-0 max-w-2xl flex-col gap-8 p-4 sm:p-8">
-	  <div class="flex shrink-0 items-center gap-3 sm:gap-5">
+	  <div class="flex items-center gap-3 sm:gap-5">
 		<button
 			ref="backButton"
 			type="button"
@@ -111,28 +112,26 @@ onMounted(async () => {
 			type="button"
 			:aria-expanded="codeExpanded"
 			aria-controls="exercise-code"
-			class="flex shrink-0 items-center gap-2 rounded-xl bg-zinc-800 px-4 py-3 text-left font-semibold hover:bg-zinc-700"
+			class="flex items-center gap-2 rounded-xl bg-zinc-800 px-4 py-3 text-left font-semibold hover:bg-zinc-700"
 			:class="{ 'rounded-b-none': codeExpanded }"
 			@click="codeExpanded = !codeExpanded"
 		  >
 			<ChevronDown class="h-5 w-5 shrink-0" :class="{ '-rotate-90': !codeExpanded }" aria-hidden="true" />
 			Customize exercises code
 		  </button>
-		  <div id="exercise-code" v-show="codeExpanded" class="flex min-w-0 flex-col">
-			<div class="relative h-[70dvh] min-h-[320px]">
-				<div class="absolute inset-0 overflow-hidden rounded-b-xl border border-white/10 bg-zinc-950 shadow-2xl">
-					<codemirror
-					  v-model="exosText"
-					  placeholder="Code goes here..."
-					  :style="{ height: '100%' }"
-					  :autofocus="false"
-					  :indent-with-tab="true"
-					  :tab-size="2"
-					  :extensions="extensions"
-					/>
-				</div>
-			</div>
-
+		  <div
+			id="exercise-code"
+			v-show="codeExpanded"
+			class="h-[70dvh] min-h-[320px] overflow-hidden rounded-b-xl border border-white/10 bg-zinc-950 shadow-2xl"
+		  >
+			<codemirror
+			  v-model="exosText"
+			  placeholder="Code goes here..."
+			  :style="{ height: '100%' }"
+			  :indent-with-tab="true"
+			  :tab-size="2"
+			  :extensions="extensions"
+			/>
 		  </div>
 		</div>
 		<div class="flex min-h-14 min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-1">
