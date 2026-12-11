@@ -45,7 +45,7 @@ function finishEditing(save: boolean) {
 
 function optionClass(key: string, value: unknown) {
 	if (userSettings.settings[key] !== value) return 'bg-zinc-700 hover:bg-zinc-600'
-	return userSettings.isTemporary(key) ? 'bg-red-700' : 'bg-blue-700'
+	return userSettings.isTemporary(key) ? 'bg-amber-800' : 'bg-blue-700'
 }
 
 function selectOption(key: string, value: unknown) {
